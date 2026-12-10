@@ -1,0 +1,63 @@
+.logical-session-popover {
+  position: absolute;
+  z-index: 5;
+  inset-inline-end: 0;
+  top: calc(100% + 12px);
+  width: min(338px, calc(100vw - 36px));
+  border-radius: 9px;
+  background: #f6f3ea;
+  overflow: hidden;
+}
+.logical-session-popover header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 11px 8px 15px;
+  border-bottom: 1px solid #d5cfc2;
+}
+.logical-session-popover h2 { margin: 0; font-size: 15px; letter-spacing: -.02em; }
+.mattie-hud .logical-session-close { display: grid; place-items: center; width: 27px; height: 26px; border-radius: 4px; }
+.mattie-hud .logical-session-close:hover { background: #e9e3d6; }
+.logical-session-popover ul {
+  list-style: none;
+  margin: 0;
+  padding: 0 14px;
+  max-height: min(55vh, 372px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.logical-session-popover li {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  gap: 7px;
+  align-items: start;
+  padding: 7px 0;
+}
+.logical-session-popover li + li { border-top: 1px solid #e2dcd0; }
+.logical-session-icon { color: #514e45; padding-top: 2px; }
+.logical-session-info { display: grid; gap: 2px; }
+.logical-session-name { display: flex; align-items: baseline; gap: 5px; min-width: 0; }
+.logical-session-name strong { font-size: 12px; overflow-wrap: anywhere; }
+.logical-session-name > span, .logical-session-state, .logical-session-score {
+  color: #5f594e;
+  font: 10px/1.25 var(--hud-mono);
+  overflow-wrap: anywhere;
+}
+.logical-session-name > span { flex: none; border: 1px solid #d7d0c2; padding: 0 3px; border-radius: 3px; }
+.logical-session-score b { color: #312d25; font-variant-numeric: tabular-nums; }
+.logical-session-actions { display: grid; justify-items: end; gap: 4px; }
+.mattie-hud .logical-session-actions button {
+  min-height: 26px;
+  padding: 3px 6px;
+  border: 1px solid #c8c0b1;
+  border-radius: 4px;
+  color: #343026;
+  background: #f9f5eb;
+  white-space: nowrap;
+  font: 650 10px/1.25 var(--hud-mono);
+}
+.mattie-hud .logical-session-actions button:not(:disabled):hover { border-color: #817866; background: #efe8db; }
+.mattie-hud .logical-session-actions button[data-pinned=true] { border-color: #a29b8b; background: #e9e4d8; }
+.mattie-hud .logical-session-actions button:disabled { opacity: .5; cursor: default; }
+.mattie-hud .logical-session-actions .logical-session-review { border-color: #de9c78; color: #8c3511; }

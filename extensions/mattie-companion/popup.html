@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Mattie Companion</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <main>
+    <h1>Mattie Companion</h1>
+    <section class="preview" aria-labelledby="preview-heading">
+      <header><h2 id="preview-heading">Extraction Preview</h2><span id="source" class="badge" hidden></span></header>
+      <p id="preview-state" class="hint" role="status">Reading this page…</p>
+      <div id="preview-fields" hidden>
+        <label for="items" id="items-label" hidden>Review course item</label>
+        <select id="items" hidden></select>
+        <label for="title">Title</label>
+        <input id="title" type="text" maxlength="240" autocomplete="off">
+        <label for="due">Due date</label>
+        <input id="due" type="text" maxlength="240" autocomplete="off" placeholder="Not detected">
+        <dl class="metadata">
+          <dt>Course</dt><dd id="course"></dd>
+          <dt>Brief</dt><dd id="brief"></dd>
+        </dl>
+      </div>
+    </section>
+    <button id="clip" class="primary" disabled>Capture to Mattie</button>
+    <p class="hint">Select text on other sites to include it in the clip.</p>
+    <label class="toggle"><input type="checkbox" id="auto"> Automatically clip course items</label>
+    <p class="hint">Applies to SCNU Moodle and Aberdeen Blackboard pages.</p>
+    <details id="settings">
+      <summary>Bridge connection</summary>
+      <label for="origin">Loopback address</label>
+      <input id="origin" type="url" spellcheck="false" autocomplete="off" value="http://127.0.0.1:4190">
+      <label for="token">Pairing token</label>
+      <input id="token" type="password" autocomplete="off" spellcheck="false">
+      <div class="actions"><button id="save">Save connection</button><button id="check">Check</button></div>
+    </details>
+    <p id="status" role="status" aria-live="polite"></p>
+    <footer><button id="debug" class="quiet" disabled>Copy DOM Debug</button></footer>
+  </main>
+  <script src="popup.js" type="module"></script>
+</body>
+</html>

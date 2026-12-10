@@ -1,0 +1,14 @@
+{
+  "hooks": {
+    "enabled": true,
+    "events": {
+      "SessionStart": [{"hooks": [{"type": "process", "command": "{{NODE}}", "args": ["{{HOOK}}", "--agent", "zcode", "--event", "SessionStart", "--mode", "status", "--policy", "{{POLICY}}"], "timeoutMs": 5000}]}],
+      "UserPromptSubmit": [{"hooks": [{"type": "process", "command": "{{NODE}}", "args": ["{{HOOK}}", "--agent", "zcode", "--event", "UserPromptSubmit", "--mode", "status", "--policy", "{{POLICY}}"], "timeoutMs": 5000}]}],
+      "PreToolUse": [{"hooks": [{"type": "process", "command": "{{NODE}}", "args": ["{{HOOK}}", "--agent", "zcode", "--event", "PreToolUse", "--mode", "gate", "--policy", "{{POLICY}}"], "timeoutMs": 610000}]}],
+      "PermissionRequest": [{"hooks": [{"type": "process", "command": "{{NODE}}", "args": ["{{HOOK}}", "--agent", "zcode", "--event", "PermissionRequest", "--mode", "gate", "--policy", "{{POLICY}}"], "timeoutMs": 610000}]}],
+      "PostToolUse": [{"hooks": [{"type": "process", "command": "{{NODE}}", "args": ["{{HOOK}}", "--agent", "zcode", "--event", "PostToolUse", "--mode", "status", "--policy", "{{POLICY}}"], "timeoutMs": 5000}]}],
+      "PostToolUseFailure": [{"hooks": [{"type": "process", "command": "{{NODE}}", "args": ["{{HOOK}}", "--agent", "zcode", "--event", "PostToolUseFailure", "--mode", "status", "--policy", "{{POLICY}}"], "timeoutMs": 5000}]}],
+      "Stop": [{"hooks": [{"type": "process", "command": "{{NODE}}", "args": ["{{HOOK}}", "--agent", "zcode", "--event", "Stop", "--mode", "status", "--policy", "{{POLICY}}"], "timeoutMs": 5000}]}]
+    }
+  }
+}

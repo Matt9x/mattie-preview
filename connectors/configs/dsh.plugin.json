@@ -1,0 +1,11 @@
+[
+  {
+    "insert": [
+      {
+        "id": "mattie",
+        "name": "{{PLUGIN_URL}}",
+        "config": { "approvals": false }
+      }
+    ]
+  }
+]

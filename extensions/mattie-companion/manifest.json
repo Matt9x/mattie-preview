@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "Mattie Companion",
+  "version": "0.4.0",
+  "description": "Clip an assignment or selected text to your local Mattie desk.",
+  "minimum_chrome_version": "112",
+  "action": { "default_title": "Clip to Mattie", "default_popup": "popup.html" },
+  "background": { "service_worker": "service-worker.js", "type": "module" },
+  "permissions": ["activeTab", "scripting", "storage"],
+  "host_permissions": ["http://127.0.0.1/*", "http://localhost/*"],
+  "optional_host_permissions": [
+    "*://moodle.scnu.edu.cn/*", "*://*.blackboard.com/*",
+    "*://myaberdeen.abdn.ac.uk/*", "*://www.abdn.ac.uk/myaberdeen*"
+  ]
+}

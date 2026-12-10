@@ -1,0 +1,14 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "peripheral",
+  "description": "Read the desk display, drag the strip and request posture or window changes.",
+  "windows": ["peripheral"],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "core:window:allow-start-dragging",
+    "allow-request-peripheral-state",
+    "allow-cycle-peripheral-posture",
+    "allow-expand-from-peripheral"
+  ]
+}

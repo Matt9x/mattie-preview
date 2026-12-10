@@ -1,0 +1,10 @@
+.hud-wechat-alert {
+  position: absolute; z-index: 4; top: 104px;
+  inset-inline-end: calc(var(--drawer-offset, 0px) + max(16px, env(safe-area-inset-right)));
+  width: min(285px, calc(100vw - var(--drawer-offset, 0px) - 32px));
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
+  padding: 9px 10px; border-radius: 6px; border-inline-start: 3px solid var(--hud-orange);
+}
+.hud-wechat-alert strong { font-size: 12px; }
+.hud-wechat-alert p { margin: 3px 0 0; color: #5b5447; font-size: 11px; }
+.mattie-hud .hud-wechat-alert button { padding: 2px; color: #5b5447; font-size: 15px; }

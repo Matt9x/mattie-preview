@@ -1,0 +1,32 @@
+:root { color-scheme: light; font: 14px/1.4 "Segoe UI", system-ui, sans-serif; color: #222923; background: #edece6; }
+body { margin: 0; width: 348px; }
+main { padding: 19px; }
+h1 { margin: 0 0 15px; font-size: 21px; font-weight: 650; letter-spacing: -.04em; }
+button { font: inherit; font-weight: 600; cursor: pointer; border: 1px solid #888c81; border-radius: 4px; padding: 7px 10px; color: inherit; background: #f8f8f4; }
+button:disabled { cursor: wait; opacity: .65; }
+.primary { width: 100%; background: #c64918; border-color: #a43b12; color: white; }
+.hint { font-size: 12px; color: #535a52; margin: 6px 0 15px; }
+.preview { border: 1px solid #b5b7ac; border-radius: 4px; padding: 10px; margin-bottom: 10px; background: #f4f3ed; }
+.preview header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+h2 { margin: 0; font-size: 14px; font-weight: 650; }
+.badge { padding: 2px 5px; border-radius: 3px; background: #dfe3d6; color: #354032; font-size: 11px; font-weight: 650; }
+.preview .hint { margin: 5px 0 0; }
+.preview label { display: block; margin: 7px 0 3px; font-size: 12px; }
+.preview select { text-overflow: ellipsis; }
+.metadata { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; margin: 8px 0 0; font-size: 12px; }
+.metadata dt { color: #535a52; }
+.metadata dd { margin: 0; overflow-wrap: anywhere; }
+.toggle { display: flex; align-items: center; gap: 7px; font-weight: 600; }
+input { accent-color: #bc4215; }
+details { border-top: 1px solid #b5b7ac; padding-top: 10px; }
+summary { cursor: pointer; font-weight: 600; }
+details label { display: block; margin: 10px 0 4px; font-size: 12px; }
+input:not([type=checkbox]), select { width: 100%; box-sizing: border-box; background: #faf9f5; border: 1px solid #9d9f94; border-radius: 3px; padding: 6px; font: inherit; }
+.actions { display: flex; gap: 8px; margin-top: 10px; }
+#status { margin: 10px 0 0; overflow-wrap: anywhere; }
+#status:empty { display: none; }
+footer { display: flex; justify-content: flex-end; margin-top: 9px; }
+.quiet { padding: 3px 0 3px 8px; border: 0; color: #414d42; background: transparent; font-size: 12px; }
+.quiet:hover { text-decoration: underline; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid #8d350b; outline-offset: 2px; }

@@ -1,0 +1,135 @@
+body.peripheral-document {
+  margin: 0;
+  overflow: hidden;
+  background: transparent;
+}
+
+.peripheral-strip, .peripheral-strip * { box-sizing: border-box; }
+.peripheral-strip {
+  --peripheral-ink: #292b27;
+  --peripheral-muted: #555650;
+  --peripheral-accent: #FF4F00;
+  position: relative;
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 9px;
+  width: 264px;
+  max-width: 100%;
+  height: 52px;
+  padding: 7px 8px 7px 10px;
+  border: 1px solid #8f8d83;
+  border-radius: 5px;
+  background: #d7d4c9;
+  box-shadow: inset 0 1px 0 #f3f0e6, inset 0 -1px 0 #bdb9ac;
+  color: var(--peripheral-ink);
+  font: 500 10px/1.15 ui-monospace, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+.peripheral-strip[data-breakthrough="true"]::before {
+  content: '';
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  left: 0;
+  width: 2px;
+  border-radius: 0 1px 1px 0;
+  background: var(--peripheral-accent);
+}
+.peripheral-oled {
+  display: block;
+  width: 42px;
+  height: 30px;
+  border-radius: 2px;
+  outline: 1px solid #a6a397;
+  background: #171819;
+  image-rendering: pixelated;
+}
+.peripheral-status { display: grid; gap: 4px; min-width: 0; }
+.peripheral-pipes { display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+.peripheral-pipe {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--peripheral-muted);
+  font-size: 8px;
+}
+.peripheral-pipe i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #aaa89c;
+  box-shadow: 0 0 0 1px #7f7d73;
+}
+.peripheral-pipe[data-light="active"] i, .peripheral-pipe[data-light="delivered"] i { background: #fffaf0; }
+.peripheral-pipe[data-light="active"] i { animation: peripheral-breathe 2.8s ease-in-out infinite; }
+.peripheral-pipe[data-light="critical"] i {
+  background: var(--peripheral-accent);
+  box-shadow: 0 0 0 1px #ad3f17;
+  animation: peripheral-breathe 2s ease-in-out infinite;
+}
+.peripheral-overflow {
+  color: var(--peripheral-muted);
+  font-size: 8px;
+  border-left: 1px solid #a6a397;
+  padding-left: 4px;
+}
+.peripheral-whisper { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.peripheral-strip[data-breakthrough="true"] .peripheral-whisper {
+  width: fit-content;
+  max-width: 100%;
+  padding-inline: 3px;
+  border-radius: 2px;
+  background: #211d18;
+  color: var(--peripheral-accent);
+  font-weight: 700;
+}
+.peripheral-controls { display: flex; align-items: center; gap: 4px; }
+.peripheral-controls button {
+  display: inline-grid;
+  place-items: center;
+  height: 23px;
+  min-width: 23px;
+  padding: 0 3px;
+  border: 1px solid #aaa79b;
+  border-radius: 3px;
+  background: #e4e1d8;
+  color: var(--peripheral-ink);
+  box-shadow: inset 0 1px 0 #f6f3eb;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.peripheral-controls button:hover { background: #efede5; }
+.peripheral-controls button:active { background: #c9c5b9; box-shadow: none; }
+.peripheral-controls button:focus-visible { outline: 1px solid #514e45; outline-offset: 2px; }
+.peripheral-expand svg { display: block; }
+
+.peripheral-preview-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  padding: clamp(20px, 3vw, 44px);
+  background: rgb(233 230 221 / 86%);
+  color: #494941;
+}
+.peripheral-preview-veil .peripheral-strip {
+  position: absolute;
+  right: max(env(safe-area-inset-right), clamp(14px, 2.5vw, 36px));
+  bottom: max(env(safe-area-inset-bottom), clamp(14px, 2.5vw, 36px));
+  max-width: calc(100% - 28px);
+  box-shadow: inset 0 1px 0 #f3f0e6, inset 0 -1px 0 #bdb9ac, 0 3px 8px rgb(41 43 39 / 12%);
+}
+.peripheral-sleep-label {
+  position: absolute;
+  right: max(env(safe-area-inset-right), clamp(14px, 2.5vw, 36px));
+  bottom: calc(max(env(safe-area-inset-bottom), clamp(14px, 2.5vw, 36px)) + 65px);
+  font: 550 11px/1.4 ui-monospace, Consolas, monospace;
+  letter-spacing: .02em;
+}
+
+@keyframes peripheral-breathe { 0%, 100% { opacity: .65; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .peripheral-pipe[data-light] i { animation: none; }
+}

@@ -1,0 +1,14 @@
+.agent-icon { display:inline-block; flex:none; vertical-align:middle }
+.agent-icon[data-variant=keycap], .agent-badge {
+  border:1px solid #cfc9bf; border-radius:4px; background:#ece9e2; color:#1d1e21;
+  box-shadow:var(--keycap-lip),var(--keycap-lift); box-sizing:border-box
+}
+.agent-icon[data-variant=keycap],.agent-icon[data-variant=oled] { padding:2px }
+.agent-icon[data-variant=oled] {
+  border:1px solid #515055; border-radius:4px; background:#1d1e21; color:#f5f0e6; box-sizing:border-box
+}
+.agent-badge { display:inline-grid; place-items:center; position:relative; flex:none }
+.agent-badge[data-led]::after {
+  content:""; position:absolute; right:1px; bottom:1px; width:5px; height:5px; border-radius:50%;
+  background:#ff4f00; box-shadow:0 0 0 1px #ece9e2
+}

@@ -1,0 +1,1207 @@
+{
+  "schemaVersion": 1,
+  "coordinateSystem": {
+    "handedness": "right",
+    "units": "meters",
+    "up": "Y",
+    "front": "+Z",
+    "contactPlaneY": 0,
+    "scale": [
+      1,
+      1,
+      1
+    ],
+    "eulerOrder": "XYZ",
+    "angles": "radians"
+  },
+  "uv": {
+    "texture": "TEXCOORD_0",
+    "occlusion": "TEXCOORD_1",
+    "aoIntensity": {
+      "min": 0.65,
+      "max": 0.85,
+      "default": 0.75
+    },
+    "unitQuad": "Four planar corners, U increases right and V increases upward in Three.js."
+  },
+  "props": {
+    "mattie-terminal": {
+      "file": "mattie-terminal.glb",
+      "aoIntensityRange": [0.52, 0.56],
+      "size": [
+        2.4500101,
+        1.6926761,
+        1.2505364
+      ],
+      "boundsMin": [
+        -1.225005,
+        0,
+        -0.5917987
+      ],
+      "boundsMax": [
+        1.225005,
+        1.6926761,
+        0.6587377
+      ],
+      "position": [
+        -0.7,
+        0,
+        -0.08
+      ],
+      "rotation": [
+        0,
+        -0.075,
+        0
+      ],
+      "maxTriangles": 25000,
+      "maxBytes": 4000000,
+      "requiredNodes": [
+        "Terminal_Chassis",
+        "Terminal_OLED_Screen",
+        "Terminal_SlotLED_01",
+        "Terminal_SlotLED_02",
+        "Terminal_SlotLED_03",
+        "Terminal_SlotLED_04"
+      ],
+      "optionalNodes": [
+        "Terminal_RubberFeet",
+        "Terminal_Vents",
+        "Terminal_Badge"
+      ],
+      "nodes": {
+        "Terminal_Chassis": {
+          "kind": "mesh",
+          "shape": "box",
+          "position": [
+            0,
+            0.897,
+            0
+          ],
+          "size": [
+            2.45,
+            1.5,
+            1.09
+          ],
+          "rotation": [
+            -0.075,
+            0,
+            0
+          ],
+          "color": "#72736D"
+        },
+        "Terminal_OLED_Screen": {
+          "kind": "mesh",
+          "shape": "plane",
+          "position": [
+            0,
+            1.0444204,
+            0.6006423
+          ],
+          "size": [
+            2.03,
+            1.19,
+            0
+          ],
+          "uv0": "unit-quad",
+          "rotation": [
+            -0.075,
+            0,
+            0
+          ],
+          "color": "#171917"
+        },
+        "Terminal_SlotLED_01": {
+          "kind": "mesh",
+          "shape": "box",
+          "position": [
+            0.66,
+            0.3504694,
+            0.6006399
+          ],
+          "size": [
+            0.065,
+            0.018,
+            0.012
+          ],
+          "rotation": [
+            -0.075,
+            0,
+            0
+          ],
+          "color": "#CCC9B9"
+        },
+        "Terminal_SlotLED_02": {
+          "kind": "mesh",
+          "shape": "box",
+          "position": [
+            0.79,
+            0.3504694,
+            0.6006399
+          ],
+          "size": [
+            0.065,
+            0.018,
+            0.012
+          ],
+          "rotation": [
+            -0.075,
+            0,
+            0
+          ],
+          "color": "#CCC9B9"
+        },
+        "Terminal_SlotLED_03": {
+          "kind": "mesh",
+          "shape": "box",
+          "position": [
+            0.92,
+            0.3504694,
+            0.6006399
+          ],
+          "size": [
+            0.065,
+            0.018,
+            0.012
+          ],
+          "rotation": [
+            -0.075,
+            0,
+            0
+          ],
+          "color": "#CCC9B9"
+        },
+        "Terminal_SlotLED_04": {
+          "kind": "mesh",
+          "shape": "box",
+          "position": [
+            1.05,
+            0.3504694,
+            0.6006399
+          ],
+          "size": [
+            0.065,
+            0.018,
+            0.012
+          ],
+          "rotation": [
+            -0.075,
+            0,
+            0
+          ],
+          "color": "#CCC9B9"
+        },
+        "Terminal_RubberFeet": {
+          "kind": "mesh",
+          "shape": "box",
+          "position": [
+            0,
+            0.009,
+            -0.024
+          ],
+          "size": [
+            1.91,
+            0.018,
+            0.84
+          ],
+          "color": "#222320"
+        },
+        "Terminal_Vents": {
+          "kind": "mesh",
+          "shape": "box",
+          "position": [
+            0,
+            1.66,
+            -0.22
+          ],
+          "size": [
+            1.82,
+            0.016,
+            0.38
+          ],
+          "color": "#454640"
+        },
+        "Terminal_Badge": {
+          "kind": "mesh",
+          "shape": "plane",
+          "position": [
+            0,
+            0.3247154,
+            0.5915441
+          ],
+          "size": [
+            1.95,
+            0.172,
+            0
+          ],
+          "uv0": "unit-quad",
+          "rotation": [
+            -0.075,
+            0,
+            0
+          ],
+          "color": "#40413C"
+        }
+      }
+    },
+    "tactile-deck": {
+      "file": "tactile-deck.glb",
+      "aoIntensityRange": [0.52, 0.56],
+      "size": [
+        2.3800101,
+        0.4658211,
+        1.2659904
+      ],
+      "boundsMin": [
+        -1.1900051,
+        0,
+        -0.6312954
+      ],
+      "boundsMax": [
+        1.1900051,
+        0.4658211,
+        0.6346949
+      ],
+      "position": [
+        1.64,
+        0,
+        1.02
+      ],
+      "rotation": [
+        0,
+        -0.09,
+        0
+      ],
+      "maxTriangles": 20000,
+      "maxBytes": 3000000,
+      "requiredNodes": [
+        "Deck_Base",
+        "Deck_Key_Approve",
+        "Deck_Key_Pause",
+        "Deck_Key_Abort",
+        "Deck_Dial_Knob",
+        "Deck_LightPipe_01",
+        "Deck_LightPipe_02",
+        "Deck_LightPipe_03",
+        "Deck_LightPipe_04"
+      ],
+      "optionalNodes": [],
+      "nodes": {
+        "Deck_Base": {
+          "kind": "mesh",
+          "shape": "box",
+          "position": [
+            0,
+            0.126,
+            0.0016998
+          ],
+          "size": [
+            2.38,
+            0.252,
+            1.2659903
+          ],
+          "color": "#72736D"
+        },
+        "Deck_Key_Approve": {
+          "kind": "mesh",
+          "shape": "box",
+          "position": [
+            -0.84,
+            0.2613228,
+            0.1823283
+          ],
+          "size": [
+            0.378,
+            0.13,
+            0.42
+          ],
+          "rotation": [
+            0.054,
+            0,
+            0
+          ],
+          "origin": "base",
+          "color": "#FF4F00"
+        },
+        "Deck_Key_Pause": {
+          "kind": "mesh",
+          "shape": "box",
+          "position": [
+            -0.37,
+            0.2613228,
+            0.1823283
+          ],
+          "size": [
+            0.378,
+            0.13,
+            0.42
+          ],
+          "rotation": [
+            0.054,
+            0,
+            0
+          ],
+          "origin": "base",
+          "color": "#DCDAD4"
+        },
+        "Deck_Key_Abort": {
+          "kind": "mesh",
+          "shape": "box",
+          "position": [
+            0.1,
+            0.2613228,
+            0.1823283
+          ],
+          "size": [
+            0.378,
+            0.13,
+            0.42
+          ],
+          "rotation": [
+            0.054,
+            0,
+            0
+          ],
+          "origin": "base",
+          "color": "#25262A"
+        },
+        "Deck_Dial_Knob": {
+          "kind": "mesh",
+          "shape": "cylinder",
+          "position": [
+            0.77,
+            0.2490702,
+            0.0755112
+          ],
+          "size": [
+            0.457,
+            0.206,
+            0.457
+          ],
+          "rotation": [
+            0.054,
+            0,
+            0
+          ],
+          "origin": "base",
+          "color": "#30312E"
+        },
+        "Deck_LightPipe_01": {
+          "kind": "mesh",
+          "shape": "box",
+          "position": [
+            -0.85,
+            0.2797007,
+            -0.2503105
+          ],
+          "size": [
+            0.155,
+            0.029,
+            0.036
+          ],
+          "rotation": [
+            0.054,
+            0,
+            0
+          ],
+          "color": "#D1CEBD"
+        },
+        "Deck_LightPipe_02": {
+          "kind": "mesh",
+          "shape": "box",
+          "position": [
+            -0.56,
+            0.2797007,
+            -0.2503105
+          ],
+          "size": [
+            0.155,
+            0.029,
+            0.036
+          ],
+          "rotation": [
+            0.054,
+            0,
+            0
+          ],
+          "color": "#D1CEBD"
+        },
+        "Deck_LightPipe_03": {
+          "kind": "mesh",
+          "shape": "box",
+          "position": [
+            -0.27,
+            0.2797007,
+            -0.2503105
+          ],
+          "size": [
+            0.155,
+            0.029,
+            0.036
+          ],
+          "rotation": [
+            0.054,
+            0,
+            0
+          ],
+          "color": "#D1CEBD"
+        },
+        "Deck_LightPipe_04": {
+          "kind": "mesh",
+          "shape": "box",
+          "position": [
+            0.02,
+            0.2797007,
+            -0.2503105
+          ],
+          "size": [
+            0.155,
+            0.029,
+            0.036
+          ],
+          "rotation": [
+            0.054,
+            0,
+            0
+          ],
+          "color": "#D1CEBD"
+        }
+      }
+    },
+    "cantilever-lamp": {
+      "file": "cantilever-lamp.glb",
+      "aoIntensityRange": [0.52, 0.58],
+      "size": [
+        1.8822606,
+        2.429056,
+        0.836
+      ],
+      "boundsMin": [
+        -0.6832606,
+        0,
+        -0.343
+      ],
+      "boundsMax": [
+        1.199,
+        2.429056,
+        0.493
+      ],
+      "position": [
+        -2.83,
+        0,
+        -1.1
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "maxTriangles": 15000,
+      "maxBytes": 2500000,
+      "requiredNodes": [
+        "Lamp_Base",
+        "Lamp_Arm",
+        "Lamp_Shade",
+        "Lamp_Bulb_Emitter"
+      ],
+      "optionalNodes": [],
+      "nodes": {
+        "Lamp_Base": {
+          "kind": "mesh",
+          "shape": "cylinder",
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "size": [
+            0.686,
+            0.188,
+            0.686
+          ],
+          "origin": "base",
+          "color": "#747570"
+        },
+        "Lamp_Arm": {
+          "kind": "group",
+          "shape": "empty",
+          "position": [
+            0,
+            0,
+            0
+          ]
+        },
+        "Lamp_Arm_Stem": {
+          "kind": "mesh",
+          "shape": "box",
+          "position": [
+            -0.099,
+            1.065,
+            -0.012
+          ],
+          "size": [
+            0.1,
+            1.59,
+            0.12
+          ],
+          "rotation": [
+            0,
+            0,
+            0.125
+          ],
+          "parent": "Lamp_Arm",
+          "color": "#72736D"
+        },
+        "Lamp_Arm_Boom": {
+          "kind": "mesh",
+          "shape": "box",
+          "position": [
+            0.138,
+            2.053,
+            0.026
+          ],
+          "size": [
+            1.55,
+            0.074,
+            0.074
+          ],
+          "rotation": [
+            0,
+            -0.136,
+            0.467
+          ],
+          "parent": "Lamp_Arm",
+          "color": "#72736D"
+        },
+        "Lamp_Arm_Counterweight": {
+          "kind": "mesh",
+          "shape": "box",
+          "position": [
+            -0.523,
+            1.723,
+            -0.065
+          ],
+          "size": [
+            0.324,
+            0.204,
+            0.204
+          ],
+          "rotation": [
+            0,
+            -0.136,
+            0.46
+          ],
+          "parent": "Lamp_Arm",
+          "color": "#2C2D2A"
+        },
+        "Lamp_Arm_ShadeMount": {
+          "kind": "mesh",
+          "shape": "cylinder",
+          "position": [
+            0.826,
+            2.343,
+            0.12
+          ],
+          "size": [
+            0.126,
+            0.172,
+            0.126
+          ],
+          "parent": "Lamp_Arm",
+          "color": "#72736D"
+        },
+        "Lamp_Shade": {
+          "kind": "mesh",
+          "shape": "cylinder",
+          "position": [
+            0.826,
+            2.129,
+            0.12
+          ],
+          "size": [
+            0.746,
+            0.247,
+            0.746
+          ],
+          "color": "#85867F"
+        },
+        "Lamp_Bulb_Emitter": {
+          "kind": "mesh",
+          "shape": "cylinder",
+          "position": [
+            0.826,
+            2,
+            0.12
+          ],
+          "size": [
+            0.6,
+            0.018,
+            0.6
+          ],
+          "color": "#F8E4BA"
+        }
+      }
+    },
+    "flip-clock": {
+      "file": "flip-clock.glb",
+      "aoIntensityRange": [0.52, 0.58],
+      "size": [
+        1.537005,
+        0.7082468,
+        0.618862
+      ],
+      "boundsMin": [
+        -0.787,
+        0,
+        -0.2952969
+      ],
+      "boundsMax": [
+        0.750005,
+        0.7082468,
+        0.3235651
+      ],
+      "position": [
+        2.46,
+        0,
+        -1.09
+      ],
+      "rotation": [
+        0,
+        -0.15,
+        0
+      ],
+      "maxTriangles": 12000,
+      "maxBytes": 2000000,
+      "requiredNodes": [
+        "Clock_Chassis",
+        "Clock_Face_Anchor"
+      ],
+      "optionalNodes": [
+        "Clock_Foot_L",
+        "Clock_Foot_R",
+        "Clock_Winder"
+      ],
+      "nodes": {
+        "Clock_Chassis": {
+          "kind": "mesh",
+          "shape": "box",
+          "position": [
+            0,
+            0.382,
+            0
+          ],
+          "size": [
+            1.5,
+            0.61,
+            0.54
+          ],
+          "rotation": [
+            -0.11,
+            0,
+            0
+          ],
+          "color": "#72736D"
+        },
+        "Clock_Face_Anchor": {
+          "kind": "anchor",
+          "shape": "empty",
+          "position": [
+            0,
+            0.4266474,
+            0.2858262
+          ],
+          "rotation": [
+            -0.11,
+            0,
+            0
+          ]
+        },
+        "Clock_Foot_L": {
+          "kind": "mesh",
+          "shape": "box",
+          "position": [
+            -0.48,
+            0.0345,
+            -0.015
+          ],
+          "size": [
+            0.17,
+            0.069,
+            0.31
+          ],
+          "color": "#272824"
+        },
+        "Clock_Foot_R": {
+          "kind": "mesh",
+          "shape": "box",
+          "position": [
+            0.48,
+            0.0345,
+            -0.015
+          ],
+          "size": [
+            0.17,
+            0.069,
+            0.31
+          ],
+          "color": "#272824"
+        },
+        "Clock_Winder": {
+          "kind": "mesh",
+          "shape": "cylinder",
+          "position": [
+            -0.769,
+            0.365,
+            -0.069
+          ],
+          "size": [
+            0.184,
+            0.038,
+            0.184
+          ],
+          "rotation": [
+            0,
+            0,
+            1.5707963267948966
+          ],
+          "color": "#72736D"
+        }
+      }
+    },
+    "blinds-wall": {
+      "file": "blinds-wall.glb",
+      "aoIntensityRange": [0.45, 0.58],
+      "assemblyBounds": {
+        "node": "Wall_Rear_Return",
+        "size": [4.6, 2.58, 7.816],
+        "boundsMin": [-2.3, 0, -0.121],
+        "boundsMax": [2.3, 2.58, 7.695]
+      },
+      "size": [
+        4.6,
+        2.58,
+        0.31
+      ],
+      "boundsMin": [
+        -2.3,
+        0,
+        -0.121
+      ],
+      "boundsMax": [
+        2.3,
+        2.58,
+        0.189
+      ],
+      "position": [
+        3.795,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        -1.5707963267948966,
+        0
+      ],
+      "maxTriangles": 12000,
+      "maxBytes": 2500000,
+      "requiredNodes": [
+        "Wall_Shell",
+        "Window_Frame",
+        "Window_Glass_Rain",
+        "Blinds_Slats_Pivot"
+      ],
+      "optionalNodes": [
+        "Window_Glazing",
+        "Wall_Rear_Return"
+      ],
+      "nodes": {
+        "Wall_Shell": {
+          "kind": "group",
+          "shape": "empty",
+          "position": [
+            0,
+            0,
+            0
+          ]
+        },
+        "Wall_Rear_Return": {
+          "kind": "group",
+          "shape": "empty",
+          "position": [0, 0, 0],
+          "parent": "Wall_Shell"
+        },
+        "Wall_Rear_Panel": {
+          "kind": "mesh",
+          "shape": "box",
+          "position": [-2.2, 1.05, 3.795],
+          "size": [0.20, 2.10, 7.80],
+          "parent": "Wall_Rear_Return",
+          "color": "#EAE7E1"
+        },
+        "Wall_Rear_Reveal": {
+          "kind": "mesh",
+          "shape": "box",
+          "position": [-2.092, 0.06, 3.795],
+          "size": [0.018, 0.12, 7.58],
+          "parent": "Wall_Rear_Return",
+          "color": "#D5D1C8"
+        },
+        "Wall_Shell_Lower": {
+          "kind": "mesh",
+          "shape": "box",
+          "position": [
+            0,
+            0.17,
+            0
+          ],
+          "size": [
+            4.6,
+            0.34,
+            0.21
+          ],
+          "parent": "Wall_Shell",
+          "color": "#DAD7CF"
+        },
+        "Wall_Shell_Upper": {
+          "kind": "mesh",
+          "shape": "box",
+          "position": [
+            0,
+            2.5,
+            0
+          ],
+          "size": [
+            4.6,
+            0.16,
+            0.21
+          ],
+          "parent": "Wall_Shell",
+          "color": "#DAD7CF"
+        },
+        "Wall_Shell_Left": {
+          "kind": "mesh",
+          "shape": "box",
+          "position": [
+            -2.21,
+            1.38,
+            0
+          ],
+          "size": [
+            0.18,
+            2.08,
+            0.21
+          ],
+          "parent": "Wall_Shell",
+          "color": "#DAD7CF"
+        },
+        "Wall_Shell_Right": {
+          "kind": "mesh",
+          "shape": "box",
+          "position": [
+            2.21,
+            1.38,
+            0
+          ],
+          "size": [
+            0.18,
+            2.08,
+            0.21
+          ],
+          "parent": "Wall_Shell",
+          "color": "#DAD7CF"
+        },
+        "Window_Frame": {
+          "kind": "group",
+          "shape": "empty",
+          "position": [
+            0,
+            0,
+            0
+          ]
+        },
+        "Window_Frame_Sill": {
+          "kind": "mesh",
+          "shape": "box",
+          "position": [
+            0,
+            0.328,
+            0.034
+          ],
+          "size": [
+            4.54,
+            0.052,
+            0.31
+          ],
+          "parent": "Window_Frame",
+          "color": "#D3CFC4"
+        },
+        "Window_Frame_Head": {
+          "kind": "mesh",
+          "shape": "box",
+          "position": [
+            0,
+            2.394,
+            -0.006
+          ],
+          "size": [
+            4.24,
+            0.07,
+            0.115
+          ],
+          "parent": "Window_Frame",
+          "color": "#9D9D93"
+        },
+        "Window_Glass_Rain": {
+          "kind": "mesh",
+          "shape": "plane",
+          "position": [
+            0,
+            1.38,
+            -0.095
+          ],
+          "size": [
+            4.24,
+            2.08,
+            0
+          ],
+          "uv0": "unit-quad",
+          "color": "#9EAAB4"
+        },
+        "Window_Glazing": {
+          "kind": "mesh",
+          "shape": "plane",
+          "position": [
+            0,
+            1.38,
+            -0.1
+          ],
+          "size": [
+            4.24,
+            2.08,
+            0
+          ],
+          "uv0": "unit-quad",
+          "color": "#DDE0DE"
+        },
+        "Blinds_Slats_Pivot": {
+          "kind": "group",
+          "shape": "empty",
+          "position": [
+            0,
+            0,
+            0
+          ]
+        },
+        "Blinds_Slat_01": {
+          "kind": "mesh",
+          "shape": "box",
+          "position": [
+            0,
+            0.4544,
+            0
+          ],
+          "size": [
+            4.24,
+            0.02,
+            0.176
+          ],
+          "rotation": [
+            -0.22,
+            0,
+            0
+          ],
+          "parent": "Blinds_Slats_Pivot",
+          "color": "#DAD6CA"
+        },
+        "Blinds_Slat_02": {
+          "kind": "mesh",
+          "shape": "box",
+          "position": [
+            0,
+            0.6624,
+            0
+          ],
+          "size": [
+            4.24,
+            0.02,
+            0.176
+          ],
+          "rotation": [
+            -0.22,
+            0,
+            0
+          ],
+          "parent": "Blinds_Slats_Pivot",
+          "color": "#DAD6CA"
+        },
+        "Blinds_Slat_03": {
+          "kind": "mesh",
+          "shape": "box",
+          "position": [
+            0,
+            0.8704,
+            0
+          ],
+          "size": [
+            4.24,
+            0.02,
+            0.176
+          ],
+          "rotation": [
+            -0.22,
+            0,
+            0
+          ],
+          "parent": "Blinds_Slats_Pivot",
+          "color": "#DAD6CA"
+        },
+        "Blinds_Slat_04": {
+          "kind": "mesh",
+          "shape": "box",
+          "position": [
+            0,
+            1.0784,
+            0
+          ],
+          "size": [
+            4.24,
+            0.02,
+            0.176
+          ],
+          "rotation": [
+            -0.22,
+            0,
+            0
+          ],
+          "parent": "Blinds_Slats_Pivot",
+          "color": "#DAD6CA"
+        },
+        "Blinds_Slat_05": {
+          "kind": "mesh",
+          "shape": "box",
+          "position": [
+            0,
+            1.2864,
+            0
+          ],
+          "size": [
+            4.24,
+            0.02,
+            0.176
+          ],
+          "rotation": [
+            -0.22,
+            0,
+            0
+          ],
+          "parent": "Blinds_Slats_Pivot",
+          "color": "#DAD6CA"
+        },
+        "Blinds_Slat_06": {
+          "kind": "mesh",
+          "shape": "box",
+          "position": [
+            0,
+            1.4944,
+            0
+          ],
+          "size": [
+            4.24,
+            0.02,
+            0.176
+          ],
+          "rotation": [
+            -0.22,
+            0,
+            0
+          ],
+          "parent": "Blinds_Slats_Pivot",
+          "color": "#DAD6CA"
+        },
+        "Blinds_Slat_07": {
+          "kind": "mesh",
+          "shape": "box",
+          "position": [
+            0,
+            1.7024,
+            0
+          ],
+          "size": [
+            4.24,
+            0.02,
+            0.176
+          ],
+          "rotation": [
+            -0.22,
+            0,
+            0
+          ],
+          "parent": "Blinds_Slats_Pivot",
+          "color": "#DAD6CA"
+        },
+        "Blinds_Slat_08": {
+          "kind": "mesh",
+          "shape": "box",
+          "position": [
+            0,
+            1.9104,
+            0
+          ],
+          "size": [
+            4.24,
+            0.02,
+            0.176
+          ],
+          "rotation": [
+            -0.22,
+            0,
+            0
+          ],
+          "parent": "Blinds_Slats_Pivot",
+          "color": "#DAD6CA"
+        },
+        "Blinds_Slat_09": {
+          "kind": "mesh",
+          "shape": "box",
+          "position": [
+            0,
+            2.1184,
+            0
+          ],
+          "size": [
+            4.24,
+            0.02,
+            0.176
+          ],
+          "rotation": [
+            -0.22,
+            0,
+            0
+          ],
+          "parent": "Blinds_Slats_Pivot",
+          "color": "#DAD6CA"
+        },
+        "Blinds_Slat_10": {
+          "kind": "mesh",
+          "shape": "box",
+          "position": [
+            0,
+            2.3264,
+            0
+          ],
+          "size": [
+            4.24,
+            0.02,
+            0.176
+          ],
+          "rotation": [
+            -0.22,
+            0,
+            0
+          ],
+          "parent": "Blinds_Slats_Pivot",
+          "color": "#DAD6CA"
+        }
+      }
+    }
+  }
+}

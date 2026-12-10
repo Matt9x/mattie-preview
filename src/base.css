@@ -1,0 +1,28 @@
+@import './ui/icons/agentIcon.css';
+
+:root {
+  --keycap-lip: inset 0 1px 0 rgb(255 255 255 / 35%);
+  --keycap-lift: 0 1px 2px rgb(29 30 33 / 14%);
+  font-family: Inter, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  color: #292b27;
+  background: #eae7e0;
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body, #root { margin: 0; width: 100%; height: 100%; overflow: hidden; }
+button { font: inherit; }
+button:focus-visible, a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.console-app { position: relative; width: 100%; height: 100%; min-height: 240px; isolation: isolate; }
+.console-scene { position: absolute; inset: 0; touch-action: none; }
+.console-scene canvas { display: block; }
+.studio-loading { position: absolute; inset: 0; display: grid; place-items: center;
+  color: #69675e; font: 12px/1.5 ui-monospace, monospace; }
+.renderer-message {
+  display: grid; place-content: center; justify-items: start; min-height: 100%;
+  padding: 2rem; max-width: 34rem; margin: 0 auto; line-height: 1.5;
+}
+.renderer-message h1 { font-size: 1.6rem; margin: 0; }
+.renderer-message button { background: #292b27; color: #f8f5ed; border: 0;
+  border-radius: 6px; padding: .6rem 1rem; cursor: pointer; }

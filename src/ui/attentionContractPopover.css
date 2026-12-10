@@ -1,0 +1,47 @@
+.attention-contract-panel {
+  position: absolute;
+  z-index: 4;
+  inset: calc(100% + 8px) auto auto 0;
+  width: min(350px, calc(100vw - 38px));
+  padding: 12px;
+  border-radius: 8px;
+  background: #f2efe7;
+  box-shadow: 0 12px 32px #26231a20, inset 0 1px #fffc;
+  font-size: 11px;
+}
+.attention-postures {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid #d2cfc4;
+  border-radius: 6px;
+  background: #e6e3da;
+}
+.attention-postures button { min-height: 27px; border-radius: 3px; font-weight: 650; }
+.attention-postures button:hover { background: #d8d5ca; }
+.attention-postures [aria-pressed=true], .attention-postures [aria-pressed=true]:hover { color: #f6f2e8; background: #36362f; }
+.attention-policy { margin: 8px 0 12px; color: #57564c; font-size: 10px; line-height: 1.4; }
+.attention-contract-panel form { display: grid; gap: 5px; }
+.attention-contract-panel form label { font-weight: 650; }
+.attention-contract-panel form input {
+  width: 100%;
+  min-height: 30px;
+  padding: 5px 8px;
+  border: 1px solid #c5c2b6;
+  border-radius: 4px;
+  background: #fbf9f2;
+  color: #292a25;
+  font: inherit;
+}
+.attention-toggles { display: grid; gap: 7px; margin-top: 11px; padding-top: 10px; border-top: 1px solid #d8d4ca; }
+.attention-toggles label { display: flex; align-items: center; gap: 7px; cursor: pointer; }
+.attention-toggles input { margin: 0; width: 13px; height: 13px; accent-color: #3a3a33; }
+.attention-contract-panel input:focus-visible { outline: 2px solid #4b4b42; outline-offset: 2px; }
+.attention-save-error { margin: 9px 0 0; color: #774121; }
+.mattie-hud .attention-peripheral {
+  display: flex; justify-content: space-between; align-items: center;
+  width: 100%; min-height: 30px; margin-top: 12px; padding: 4px 8px;
+  border: 1px solid #c5c2b6; border-radius: 4px; background: #e9e6dd; font-weight: 620;
+}
+.mattie-hud .attention-peripheral:hover { background: #dfdcd2; }

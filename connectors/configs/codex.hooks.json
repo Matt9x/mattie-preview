@@ -1,0 +1,10 @@
+{
+  "hooks": {
+    "SessionStart": [{"hooks": [{"type": "command", "command": "{{COMMAND}} --agent codex --event SessionStart --mode status --policy {{POLICY}}", "timeout": 5}]}],
+    "UserPromptSubmit": [{"hooks": [{"type": "command", "command": "{{COMMAND}} --agent codex --event UserPromptSubmit --mode status --policy {{POLICY}}", "timeout": 5}]}],
+    "PreToolUse": [{"hooks": [{"type": "command", "command": "{{COMMAND}} --agent codex --event PreToolUse --mode gate --policy {{POLICY}}", "timeout": 610}]}],
+    "PermissionRequest": [{"hooks": [{"type": "command", "command": "{{COMMAND}} --agent codex --event PermissionRequest --mode gate --policy {{POLICY}}", "timeout": 610}]}],
+    "PostToolUse": [{"hooks": [{"type": "command", "command": "{{COMMAND}} --agent codex --event PostToolUse --mode status --policy {{POLICY}}", "timeout": 5}]}],
+    "Stop": [{"hooks": [{"type": "command", "command": "{{COMMAND}} --agent codex --event Stop --mode status --policy {{POLICY}}", "timeout": 5}]}]
+  }
+}

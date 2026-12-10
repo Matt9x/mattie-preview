@@ -1,0 +1,61 @@
+.voice-pill {
+  position: absolute;
+  bottom: max(102px, calc(env(safe-area-inset-bottom) + 86px));
+  left: calc((100% - var(--drawer-offset, 0px)) / 2);
+  transform: translateX(-50%);
+  width: min(484px, calc(100% - var(--drawer-offset, 0px) - 28px));
+  max-height: calc(100% - 124px);
+  overflow: auto;
+  z-index: 4;
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px 14px;
+  padding: 11px 12px;
+  border: 1px solid #c0beb2;
+  border-radius: 9px;
+  background: #eeece3;
+  color: #272924;
+  box-shadow: var(--keycap-lip), 0 3px 10px #25251c29;
+  pointer-events: auto;
+  font: 500 12px/1.35 Inter, "Helvetica Neue", Arial, sans-serif;
+}
+
+.voice-pill-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 18px;
+  margin-bottom: 3px;
+  font: 650 9px/1 var(--hud-mono, Consolas, monospace);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.voice-pill-status > i { width: 6px; height: 6px; border-radius: 50%; background: #8d8b80; }
+.voice-pill-status[data-hot=true] > i { background: #e64a02; }
+.voice-spectrum { display: flex; align-items: end; gap: 2px; height: 18px; margin-left: 3px; }
+.voice-spectrum i { display: block; width: 3px; background: #494a40; border-radius: .5px; }
+.voice-pill-caption { margin: 0; overflow-wrap: anywhere; }
+.voice-pill-approval { margin: 5px 0 0; color: #98401e; font-weight: 650; }
+.voice-pill-actions, .voice-pill-prompts { display: flex; gap: 5px; flex-wrap: wrap; }
+.voice-pill-actions { justify-content: flex-end; }
+.voice-pill-prompts { grid-column: 1 / -1; padding-top: 8px; border-top: 1px solid #ceccc0; }
+
+.voice-pill button {
+  border: 1px solid #c4c1b4;
+  border-radius: 4px;
+  color: #2b2d27;
+  background: #f8f6ee;
+  font: 550 11px/1.1 Inter, "Helvetica Neue", Arial, sans-serif;
+  padding: 6px 7px;
+  cursor: pointer;
+}
+.voice-pill button:hover { background: #fffdf7; }
+.voice-pill button:active, .voice-pill button[aria-pressed=true] { background: #dedbd1; }
+.voice-pill button.voice-pill-comms { background: transparent; border-color: transparent; text-decoration: underline; text-underline-offset: 2px; }
+
+@media (max-width: 530px) {
+  .voice-pill { grid-template-columns: minmax(0, 1fr); gap: 7px; }
+  .voice-pill-actions { justify-content: flex-start; }
+}

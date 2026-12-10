@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "props": {
+    "mattie-terminal": {
+      "enabled": true,
+      "file": "mattie-terminal.glb",
+      "version": 2,
+      "aoIntensity": 0.54
+    },
+    "tactile-deck": {
+      "enabled": true,
+      "file": "tactile-deck.glb",
+      "version": 2,
+      "aoIntensity": 0.55
+    },
+    "cantilever-lamp": {
+      "enabled": true,
+      "file": "cantilever-lamp.glb",
+      "version": 1,
+      "aoIntensity": 0.52
+    },
+    "flip-clock": {
+      "enabled": true,
+      "file": "flip-clock.glb",
+      "version": 1,
+      "aoIntensity": 0.54
+    },
+    "blinds-wall": {
+      "enabled": true,
+      "file": "blinds-wall.glb",
+      "version": 1,
+      "aoIntensity": 0.45
+    }
+  }
+}

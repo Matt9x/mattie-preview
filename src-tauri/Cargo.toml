@@ -1,0 +1,28 @@
+[package]
+name = "mattie"
+version = "0.3.0"
+description = "Embodied multi-agent desk console"
+edition = "2021"
+publish = false
+
+[lib]
+name = "mattie_lib"
+path = "src/lib.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon", "image-png"] }
+tauri-plugin-notification = "2"
+tauri-plugin-dialog = "~2.9.0"
+tauri-plugin-global-shortcut = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Threading"] }
+
+# The StatusNotifierItem backend delivers primary tray clicks on Linux.
+[target.'cfg(target_os = "linux")'.dependencies]
+tauri = { version = "2", features = ["linux-ksni"] }

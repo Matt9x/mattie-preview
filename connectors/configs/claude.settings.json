@@ -1,0 +1,12 @@
+{
+  "hooks": {
+    "SessionStart": [{"hooks": [{"type": "command", "command": "{{NODE}}", "args": ["{{HOOK}}", "--agent", "claude", "--event", "SessionStart", "--mode", "status", "--policy", "{{POLICY}}"], "timeout": 5}]}],
+    "UserPromptSubmit": [{"hooks": [{"type": "command", "command": "{{NODE}}", "args": ["{{HOOK}}", "--agent", "claude", "--event", "UserPromptSubmit", "--mode", "status", "--policy", "{{POLICY}}"], "timeout": 5}]}],
+    "PreToolUse": [{"hooks": [{"type": "command", "command": "{{NODE}}", "args": ["{{HOOK}}", "--agent", "claude", "--event", "PreToolUse", "--mode", "gate", "--policy", "{{POLICY}}"], "timeout": 610}]}],
+    "PermissionRequest": [{"hooks": [{"type": "command", "command": "{{NODE}}", "args": ["{{HOOK}}", "--agent", "claude", "--event", "PermissionRequest", "--mode", "gate", "--policy", "{{POLICY}}"], "timeout": 610}]}],
+    "PostToolUse": [{"hooks": [{"type": "command", "command": "{{NODE}}", "args": ["{{HOOK}}", "--agent", "claude", "--event", "PostToolUse", "--mode", "status", "--policy", "{{POLICY}}"], "timeout": 5}]}],
+    "PostToolUseFailure": [{"hooks": [{"type": "command", "command": "{{NODE}}", "args": ["{{HOOK}}", "--agent", "claude", "--event", "PostToolUseFailure", "--mode", "status", "--policy", "{{POLICY}}"], "timeout": 5}]}],
+    "Notification": [{"hooks": [{"type": "command", "command": "{{NODE}}", "args": ["{{HOOK}}", "--agent", "claude", "--event", "Notification", "--mode", "status", "--policy", "{{POLICY}}"], "timeout": 5}]}],
+    "Stop": [{"hooks": [{"type": "command", "command": "{{NODE}}", "args": ["{{HOOK}}", "--agent", "claude", "--event", "Stop", "--mode", "status", "--policy", "{{POLICY}}"], "timeout": 5}]}]
+  }
+}

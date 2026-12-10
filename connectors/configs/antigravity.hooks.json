@@ -1,0 +1,10 @@
+{
+  "mattie": {
+    "SessionStart": [{"type": "command", "command": "{{COMMAND}} --agent antigravity --event SessionStart --mode status --policy {{POLICY}}", "timeout": 5}],
+    "PreInvocation": [{"type": "command", "command": "{{COMMAND}} --agent antigravity --event PreInvocation --mode status --policy {{POLICY}}", "timeout": 5}],
+    "PreToolUse": [{"matcher": "*", "hooks": [{"type": "command", "command": "{{COMMAND}} --agent antigravity --event PreToolUse --mode gate --policy {{POLICY}}", "timeout": 610}]}],
+    "PostToolUse": [{"matcher": "*", "hooks": [{"type": "command", "command": "{{COMMAND}} --agent antigravity --event PostToolUse --mode status --policy {{POLICY}}", "timeout": 5}]}],
+    "PostInvocation": [{"type": "command", "command": "{{COMMAND}} --agent antigravity --event PostInvocation --mode status --policy {{POLICY}}", "timeout": 5}],
+    "Stop": [{"type": "command", "command": "{{COMMAND}} --agent antigravity --event Stop --mode status --policy {{POLICY}}", "timeout": 5}]
+  }
+}

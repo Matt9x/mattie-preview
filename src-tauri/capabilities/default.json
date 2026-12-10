@@ -1,0 +1,22 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Window controls, native approval notifications and the Mattie voice shortcut.",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "core:window:allow-set-always-on-top",
+    "core:window:allow-set-size",
+    "core:window:allow-show",
+    "core:window:allow-hide",
+    "core:window:allow-set-focus",
+    "notification:default",
+    "dialog:allow-open",
+    "allow-set-voice-hotkey",
+    "allow-set-tray-behavior",
+    "allow-get-desktop-runtime-status",
+    "allow-enter-peripheral-mode",
+    "allow-toggle-peripheral-strip",
+    "allow-get-peripheral-mode"
+  ]
+}

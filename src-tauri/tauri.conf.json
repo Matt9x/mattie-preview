@@ -1,0 +1,46 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Mattie",
+  "version": "0.3.0",
+  "identifier": "dev.mattie.console",
+  "build": {
+    "beforeDevCommand": "npm run dev -- --port 5173 --strictPort",
+    "devUrl": "http://localhost:5173",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Mattie",
+        "width": 1120,
+        "height": 720,
+        "minWidth": 380,
+        "minHeight": 280,
+        "backgroundColor": "#EAE7E0"
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' blob: data: ipc: http://ipc.localhost http://localhost:* http://127.0.0.1:* https: ws: wss:; object-src 'none'; base-uri 'self'"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
+    "resources": {
+      "../bridge/": "bridge-runtime/bridge/",
+      "../daemon/": "bridge-runtime/daemon/",
+      "../connectors/mattie-connect.mjs": "bridge-runtime/connectors/mattie-connect.mjs",
+      "../connectors/configs/": "bridge-runtime/connectors/configs/",
+      "../connectors/shared/": "bridge-runtime/connectors/shared/",
+      "../node_modules/ws/": "bridge-runtime/node_modules/ws/",
+      "../node_modules/unpdf/": "bridge-runtime/node_modules/unpdf/",
+      "../node_modules/pdfjs-dist/package.json": "bridge-runtime/node_modules/pdfjs-dist/package.json",
+      "../node_modules/pdfjs-dist/LICENSE": "bridge-runtime/node_modules/pdfjs-dist/LICENSE",
+      "../node_modules/pdfjs-dist/cmaps/": "bridge-runtime/node_modules/pdfjs-dist/cmaps/",
+      "../node_modules/pdfjs-dist/standard_fonts/": "bridge-runtime/node_modules/pdfjs-dist/standard_fonts/"
+    }
+  }
+}

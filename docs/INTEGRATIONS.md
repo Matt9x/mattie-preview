@@ -1,0 +1,17 @@
+# Integrations in the source preview
+
+Showcase Mode uses fixtures locally. The integrations below are optional. Install external programs separately, keep their own sign-in flow, and use accounts and workspaces you are authorized to connect. Local transport and fixture tests cover the preview. Live provider availability depends on the host version, account, and service.
+
+| Integration | Scope and requirements |
+| --- | --- |
+| T3 Code | Mattie's adapter targets the T3 Serve v0.1.13 orchestration protocol. Issue a T3 session token from your own instance. The token goes to the selected T3 server to obtain a WebSocket ticket. The preview ships Mattie's adapter and sample data. [Pinned T3 release](https://github.com/pingdotgg/t3code/tree/v0.1.13) |
+| Claude Code | Install and authenticate in the official CLI. Mattie invokes the locally installed executable or installs optional local hooks. Anthropic's terms apply when Claude Code runs in a product or service, including conditions for direct user authentication and billing. [Claude Code terms](https://code.claude.com/docs/en/legal-and-compliance) |
+| Codex | Install the official CLI and review the exact Mattie hook in Codex before trusting it. The host's own permissions still apply. [Codex hooks](https://learn.chatgpt.com/docs/hooks) |
+| Google Antigravity | Use the unmodified headless CLI or supported hooks. Sign-in and entitlements stay in the official runtime. [Antigravity terms](https://antigravity.google/terms/) |
+| ZCode | The hook targets the documented local process interface. Headless task execution is experimental and depends on the installed version. [ZCode hooks](https://zcode.z.ai/en/docs/hooks) |
+| DeepSeek Harness | The experimental Cordis overlay targets Host version `0.2.2-rc.1`, which requires Node.js 24.9 or later. Use a compatible installed profile, or run the included simulator. The plugin sends tool summaries and edit diffs to the configured Bridge. [Plugin guide](../connectors/dsh-plugin-mattie/README.md) · [Upstream CLI guide](https://github.com/deepseek-ai/deepseek-harness/blob/master/apps/cli/README.md) |
+| WeChat ClawBot | The optional iLink adapter follows Tencent's public protocol for self-pairing. Pairing requires the owner ID returned by Tencent. Live eligibility depends on Tencent and the user's account. Messages and selected notifications may be delivered through Tencent. [Tencent iLink protocol](https://github.com/Tencent/openclaw-weixin/blob/main/docs/protocol_zh_CN.md) · [WeChat terms](https://weixin.qq.com/agreement) |
+| InstaBox | Remote execution uses your own box and CLI or SSH connection. Selected workspace files and task inputs can be sent to the box. Provider keys can be configured in the guest environment. Service usage, limits, and billing follow your own plan. [InstaBox terms](https://instabox.sh/terms) |
+| Open-Meteo | Live weather sends the configured coordinates to Open-Meteo for forecasts. Mattie maps the returned codes to studio lighting presets. Weather data is attributed to Open-Meteo under CC BY 4.0. Its free endpoint is for non-commercial use under its terms. Use manual weather presets to stay local. [Data license](https://open-meteo.com/en/license) · [API terms](https://open-meteo.com/en/terms) |
+
+Real CLI and remote runs may send prompts, logs, or selected workspace content to the configured provider. Mattie's approval controls coexist with the host's own tool and filesystem permissions.

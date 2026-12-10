@@ -1,0 +1,234 @@
+.ws-studio {
+  --ws-paper: #faf8f4;
+  --ws-rule: #d1cdc4;
+  --ws-ink: #1d1e21;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  color: var(--ws-ink);
+  background: #eae7e0;
+}
+.ws-commandbar {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--ws-rule);
+  background: #efece6;
+  box-shadow: inset 0 1px 2px rgb(29 30 33 / 6%);
+}
+.ws-tool-bank {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.ws-graph-tools { padding-left: 10px; border-left: 1px solid var(--ws-rule); }
+.ws-tool-anchor { position: relative; }
+.workbench .ws-commandbar button, .workbench .ws-commandbar select, .workbench .ws-inspector button,
+.workbench .ws-flyout button, .workbench .ws-confirm button, .workbench .ws-statusbar button {
+  min-height: 30px;
+  flex: 0 0 auto;
+  border: 1px solid #c8c4ba;
+  border-radius: 4px;
+  background: #faf8f4;
+  padding: 3px 9px;
+  color: var(--ws-ink);
+  box-shadow: var(--keycap-lip, inset 0 1px 0 rgb(255 255 255 / 35%)), var(--keycap-lift, 0 1px 2px rgb(29 30 33 / 14%));
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.workbench .ws-commandbar select {
+  width: clamp(132px, 18vw, 212px);
+  padding-right: 22px;
+  background-color: #f4f2ec;
+  box-shadow: inset 0 1px 2px rgb(29 30 33 / 9%);
+  text-overflow: ellipsis;
+}
+.workbench .ws-commandbar .ws-run-select { width: clamp(100px, 11vw, 133px); }
+.workbench .ws-studio button:active:enabled { transform: translateY(1px); }
+.workbench .ws-commandbar .ws-validation {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: #494d45;
+  font: 10px/1.25 Consolas, "Liberation Mono", monospace;
+}
+.workbench .ws-commandbar .ws-validation:disabled { opacity: 1; }
+.ws-validation::before {
+  display: inline-block;
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #62695e;
+}
+.workbench .ws-validation[data-invalid=true] { border-color: #cb8b6e; color: #843309; }
+.ws-validation[data-invalid=true]::before { background: #ff4f00; }
+.workbench .ws-commandbar .ws-save {
+  margin-left: auto;
+  border-color: #bf420a;
+  background: #ff4f00;
+  color: #201c16;
+}
+.workbench .ws-commandbar .ws-save:hover:enabled { background: #ff6823; }
+.workbench .ws-commandbar .ws-save:disabled { opacity: .57; }
+.ws-workspace { display: grid; grid-template-columns: minmax(0, 1fr) clamp(208px, 19vw, 254px); flex: 1 1 0; min-height: 0; min-width: 0; }
+.ws-canvas-host { position: relative; min-height: 0; min-width: 0; overflow: hidden; }
+.ws-inspector {
+  display: block;
+  min-height: 0;
+  overflow: auto;
+  padding: 14px 13px;
+  border-left: 1px solid var(--ws-rule);
+  background: var(--ws-paper);
+  scrollbar-width: thin;
+}
+.ws-inspector-head { display: flex; justify-content: space-between; align-items: center; min-height: 26px; margin-bottom: 12px; }
+.workbench .ws-inspector h3 { margin: 0; color: #252621; font-size: 16px; font-weight: 660; letter-spacing: -.025em; }
+.workbench .ws-inspector-head button { min-height: 23px; width: 23px; padding: 0; font-size: 15px; }
+.ws-inspector > fieldset { display: grid; gap: 12px; min-width: 0; margin: 0; border: 0; padding: 0; }
+.ws-inspector > .ws-agent-fields { gap: 8px; }
+.workbench .ws-inspector .wb-inline-check { display:flex; }
+.workbench .ws-inspector .wb-inline-check input { width:auto;margin:0; }
+.ws-inspector fieldset > button { justify-self: start; }
+.workbench .ws-inspector label { display: block; color: #4b4b45; font-size: 11px; }
+.workbench .ws-inspector label small { margin-left: 3px; color: #6a6962; font-size: 10px; font-weight: 400; }
+.workbench .ws-inspector input, .workbench .ws-inspector select, .workbench .ws-inspector textarea {
+  display: block;
+  box-sizing: border-box;
+  margin-top: 5px;
+  border: 1px solid #bab8ad;
+  border-radius: 3px;
+  padding: 7px;
+  background: #fdfcf8;
+  color: var(--ws-ink);
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1.35;
+}
+.workbench .ws-inspector textarea { min-height: 55px; resize: vertical; }
+.workbench .ws-provider-group { min-width: 0; margin: 0; border: 0; padding: 0; }
+.ws-provider-group legend { margin-bottom: 5px; padding: 0; color: #4b4b45; font-size: 11px; font-weight: 600; }
+.ws-provider-keys {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  border: 1px solid #d1cdc4;
+  border-radius: 5px;
+  padding: 4px;
+  background: #eae7e0;
+  box-shadow: inset 0 1px 2px rgb(29 30 33 / 8%);
+}
+.workbench .ws-inspector .ws-provider-key { position: relative; min-width: 0; cursor: pointer; }
+.workbench .ws-inspector .ws-provider-key:has(input:disabled) { cursor: default; }
+.workbench .ws-inspector .ws-provider-key input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  clip-path: inset(50%);
+}
+.ws-provider-face {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 43px;
+  border: 1px solid #c8c4ba;
+  border-radius: 3px;
+  background: #f7f4ee;
+  box-shadow: var(--keycap-lip, inset 0 1px 0 rgb(255 255 255 / 35%)), var(--keycap-lift, 0 1px 2px rgb(29 30 33 / 14%));
+  color: var(--ws-ink);
+  font-size: 10px;
+  line-height: 1.1;
+}
+.ws-provider-face > span { text-align:center; font-size:9px; letter-spacing:-.015em; }
+.ws-provider-default { grid-column: 1 / -1; }
+.ws-provider-default .ws-provider-face { min-height: 29px; flex-direction: row; gap: 6px; }
+.ws-provider-key:hover input:enabled + .ws-provider-face { background: #fffdf8; }
+.ws-provider-key input:checked + .ws-provider-face { border-color: #817b70; background: #fffdf8; box-shadow: inset 0 1px 2px rgb(29 30 33 / 17%); }
+.ws-provider-key input:checked + .ws-provider-face::after {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #1d1e21;
+  content: '';
+}
+.ws-provider-key input:focus-visible + .ws-provider-face { outline: 2px solid #1d1e21; outline-offset: 1px; }
+.ws-provider-key input:disabled + .ws-provider-face { opacity: .53; }
+.ws-provider-key:active input:enabled + .ws-provider-face { transform: translateY(1px); }
+.ws-inspector-dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; margin: 0; font-size: 12px; }
+.ws-inspector-dl dt, .ws-counts { color: #63635b; }
+.ws-inspector-dl dd { margin: 0; overflow-wrap: anywhere; }
+.ws-counts { margin: 0; font: 10px/1.5 Consolas, "Liberation Mono", monospace; }
+.ws-log-tail { border-top: 1px solid var(--ws-rule); margin-top: 15px; padding-top: 12px; }
+.ws-log-tail h4 { margin: 0 0 6px; }
+.ws-log-tail pre { max-height: 190px; overflow: auto; margin: 0; padding: 8px; border-radius: 3px; background: #262824; color: #eae9df; font: 11px/1.5 Consolas, "Liberation Mono", monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ws-flyout {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 8px);
+  left: 0;
+  display: grid;
+  gap: 3px;
+  width: max-content;
+  max-width: min(360px, calc(100vw - 32px));
+  max-height: min(320px, 35dvh);
+  overflow: auto;
+  padding: 5px;
+  border: 1px solid #aaa79b;
+  border-radius: 4px;
+  background: #f7f5ef;
+  box-shadow: 0 5px 17px #29281e26;
+}
+.ws-issues { left: auto; right: 0; }
+.workbench .ws-flyout button { min-width: 127px; white-space: normal; text-align: left; border-color: transparent; }
+.workbench .ws-add-menu button { display:flex;justify-content:space-between;align-items:center;gap:12px; }
+.ws-node-type-code { font:500 9px/1.2 Consolas,monospace;color:#615d53; }
+.ws-node-type-code[data-gated=true] { color:#873a1c; }
+.workbench .ws-flyout button:hover, .workbench .ws-flyout button:focus-visible { background: #e8e5db; }
+.ws-confirm { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; padding: 5px 12px; border-bottom: 1px solid var(--ws-rule); background: #f4f1e8; font-size: 12px; }
+.ws-confirm span { margin-right: auto; }
+.ws-statusbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; flex: 0 0 auto; min-height: 25px; padding: 3px 12px; border-top: 1px solid var(--ws-rule); background: var(--ws-paper); color: #51544b; font: 10px/1.35 Consolas, "Liberation Mono", monospace; overflow-wrap: anywhere; }
+.ws-statusbar span:last-child:not(:first-child) { color: #30312b; }
+.workbench .ws-statusbar button { min-height: 20px; margin-left: auto; padding: 1px 4px; font-size: 10px; }
+.ws-offline { flex: 1; padding: 12px; }
+@media(max-width: 680px) {
+  .ws-commandbar { gap: 5px 8px; }
+  .ws-graph-tools { padding-left: 0; border-left: 0; }
+  .ws-tool-anchor { position: static; }
+  .ws-workspace { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(130px, 1fr) minmax(85px, 29%); }
+  .ws-inspector { border-left: none; border-top: 1px solid var(--ws-rule); padding: 7px 11px; }
+  .ws-inspector-head { margin-bottom: 5px; }
+  .ws-inspector > fieldset { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 7px; }
+  .ws-provider-group { grid-column: 1 / -1; }
+  .ws-provider-keys { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .ws-provider-default { grid-column: auto; }
+  .ws-provider-default .ws-provider-face { min-height: 43px; flex-direction: column; gap: 2px; }
+  .ws-flyout { top: calc(100% + 4px); left: 6px; right: 6px; width: auto; max-width: none; }
+}

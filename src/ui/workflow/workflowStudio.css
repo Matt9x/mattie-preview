@@ -1,0 +1,71 @@
+.wf-canvas {
+  position:relative; isolation:isolate; height:100%; width:100%; min-height:190px; min-width:0;
+  overflow:hidden; border:1px solid #c4c0b6; border-radius:5px; background:#ece9e2; outline:none;
+  --xy-edge-stroke:#7a7872; --xy-edge-stroke-width:1.6; --xy-edge-stroke-selected:#252622;
+  --xy-connectionline-stroke:#625e54; --xy-selection-background-color:transparent; --xy-selection-border:1px solid #4d5148;
+  --xy-handle-background-color:#faf7ed; --xy-handle-border-color:#65645d; --xy-node-border-radius:5px;
+  --xy-node-boxshadow-selected:none; --xy-node-boxshadow-hover:none; --xy-edge-label-color:#55564d;
+}
+.wf-canvas:focus-visible { outline:2px solid #727567; outline-offset:-2px }
+.wf-canvas .react-flow { font-family:Inter,"Helvetica Neue",Arial,sans-serif }
+.wf-canvas .react-flow__node-braun { width:220px; height:120px; border:0; border-radius:5px; background:transparent; padding:0; box-shadow:none }
+.wf-canvas .react-flow__node:focus-visible { outline:2px solid #42463c; outline-offset:3px }
+.wf-card { box-sizing:border-box; position:relative; width:220px; height:120px; text-align:left;
+  font:500 14px/1.25 Inter,"Helvetica Neue",Arial,sans-serif; color:#1d1e21;
+  background:#faf8f4; border:1px solid #c8c4ba; border-radius:5px;
+  box-shadow:inset 0 1px 0 rgb(255 255 255 / 70%),0 1.5px 2px rgb(29 30 33 / 16%); }
+.wf-card[data-selected=true] { outline:2px solid #363731; outline-offset:2px }
+.wf-card[data-active=true] { border-color:#ff4f00; animation:wf-execution 1.5s ease-in-out infinite }
+@keyframes wf-execution { 0%,100%{box-shadow:0 0 0 1px #ff4f00,0 2px 5px #473a2e20} 50%{box-shadow:0 0 0 2px #ff4f00,0 2px 6px #5f3b262b} }
+.wf-card-head,.wf-card-kind,.wf-card-status,.wf-completed,.wf-output-branch,.wf-view-tools { display:flex;align-items:center }
+.wf-card-head { height:29px; padding:0 10px; border-radius:4px 4px 0 0; border-bottom:1px solid #d2d0c6; gap:6px;
+  background:#eeede5; font:600 10px/1 "SFMono-Regular",Consolas,"Liberation Mono",monospace; letter-spacing:.025em }
+.wf-card-kind { gap:6px;white-space:nowrap }
+.wf-card-kind>span:first-child { display:grid; place-items:center }
+.wf-card-kind svg { flex-shrink:0 }
+.wf-code { margin-left:auto;font-size:9px;letter-spacing:.12em;color:#68695f }
+.wf-card[data-type=trigger] .wf-card-kind { padding:3px 7px 3px 4px;border-radius:9px;background:#dbdad1 }
+.wf-card[data-type=trigger] .wf-card-kind svg {width:12px;height:12px}
+.wf-card[data-type=agent_run] .wf-card-head {
+  height:36px;
+  background:#1d1e21;
+  color:#f5f0e6;
+  border-color:#131414;
+  box-shadow:inset 0 1px 0 rgb(255 255 255 / 14%);
+}
+.wf-agent-index { margin-left:auto; color:#e4ded2; font-size:12px; font-weight:650; letter-spacing:.14em }
+.wf-card[data-type=approval_gate]::before {content:'';position:absolute;z-index:1;top:0;bottom:0;left:-1px;width:2px;border-radius:5px 0 0 5px;background:#ff4f00}
+.wf-tier-note{padding:6px 7px;border:1px solid #e5baa6;border-radius:3px;background:#f8e6dc;color:#843a1c;font-size:11px}
+.wf-gate-key {
+  width:20px;height:20px;border:1px solid #ad420a;border-radius:3px;
+  background:#ff4f00;color:#241b16;
+  box-shadow:var(--keycap-lip, inset 0 1px 0 rgb(255 255 255 / 35%)), var(--keycap-lift, 0 1px 2px rgb(29 30 33 / 14%));
+}
+.wf-card-main { padding:9px 12px 6px }
+.wf-card-title,.wf-card-meta {display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wf-card-title { font-size:15px;font-weight:680;letter-spacing:-.035em;line-height:1.35 }
+.wf-card-meta,.wf-card-status,.wf-output-branch,.wf-view-tools output,.wf-canvas .react-flow__edge-text {font-family:"SFMono-Regular",Consolas,"Liberation Mono",monospace}
+.wf-card-meta { font-size:10px;color:#57594f;line-height:1.4;margin-top:3px }
+.wf-card[data-type=condition] .wf-card-meta,.wf-card[data-type=loop_guard] .wf-card-meta {max-width:145px}
+.wf-card-status { gap:6px;min-height:16px;margin-top:9px;font-size:9px;letter-spacing:.025em }
+.wf-executing { text-transform:uppercase;background:#ff4f00;color:#211b15;font-weight:750;padding:2px 4px;border-radius:2px }
+.wf-completed {color:#536b52;gap:3px}.wf-retries {color:#484b41;font-size:10px}
+.wf-canvas .react-flow__handle.wf-port { width:11px;height:11px;min-width:0;min-height:0;box-sizing:border-box;background:#2e2e30;border:1.5px solid #faf8f4;box-shadow:0 0 0 1px #716e67;z-index:3 }
+.wf-canvas .react-flow__handle.wf-port:hover,.wf-canvas .react-flow__handle.wf-port.connectingfrom,
+.wf-canvas .react-flow__handle.wf-port.connectingto,.wf-canvas .react-flow__handle.wf-port.valid {background:#ff4f00;box-shadow:0 0 0 1px #a7441a}
+.wf-port.wf-input,.wf-port.wf-output {top:53%}
+.wf-output-branch { position:absolute;right:0;width:max-content;height:12px;justify-content:flex-end;pointer-events:none }
+.wf-output-branch>span { margin-right:10px;background:#faf8f4;font-size:8px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:#52554b }
+.wf-output-branch.lane-0 {top:70px}.wf-output-branch.lane-1 {top:97px}
+.wf-output-branch .wf-port {pointer-events:auto}
+.wf-canvas .react-flow__edge-path {stroke:#7a7872;stroke-width:1.6}
+.wf-canvas .react-flow__edge.selected .react-flow__edge-path,.wf-canvas .react-flow__edge:focus-visible .react-flow__edge-path {stroke:#272820;stroke-width:2.5}
+.wf-canvas .react-flow__edge.wf-active-edge .react-flow__edge-path {stroke:#ff4f00;stroke-width:2.5;stroke-dasharray:7 5}
+.wf-canvas .react-flow__edge-textbg { fill:#ece9e2;fill-opacity:.97 }
+.wf-canvas .react-flow__edge-text { fill:#55574e;font-size:9px;font-weight:650;letter-spacing:.03em }
+.wf-canvas .wf-view-tools { gap:0; margin:10px; overflow:hidden; border:1px solid #b4b2a7; border-radius:4px; background:#f7f5f0;box-shadow:0 2px 4px #29272112 }
+.wf-canvas .wf-view-tools button { display:grid;place-items:center;min-height:28px;width:29px;padding:0;border:0;border-radius:0;background:transparent;color:#3d4036 }
+.wf-canvas .wf-view-tools button:last-child {border-left:1px solid #c7c6bb}
+.wf-canvas .wf-view-tools button:hover {background:#deded2}
+.wf-canvas .wf-view-tools output {font-size:10px;min-width:31px;text-align:center;color:#54584e}
+@media(prefers-reduced-motion:reduce){.wf-card[data-active=true],.wf-canvas .react-flow__edge.animated path{animation:none!important}.wf-card[data-active=true]{outline:2px solid #ff4f00}}

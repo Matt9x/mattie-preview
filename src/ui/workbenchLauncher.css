@@ -1,0 +1,12 @@
+.mattie-hud .workbench-trigger { pointer-events:auto; display:inline-flex; align-items:center; gap:4px;
+  align-self:flex-start; min-height:24px; padding:3px 6px; border:1px solid var(--hud-hairline);
+  border-radius:4px; color:var(--hud-ink); font:600 10px/1.2 Inter,Arial,sans-serif; }
+.workbench-trigger b { font:600 10px/1.2 var(--hud-mono); }
+.workbench-trigger .wb-attention { display:inline-flex;align-items:center;gap:3px }
+.wb-attention::before { content:'';width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.62 }
+.briefing-trigger .wb-attention[data-tone=decision]::before { background:var(--hud-orange);opacity:1 }
+.workbench-trigger.compact { position:absolute; top:9px; right:43px; }
+.workbench-trigger.compact.comms-trigger { right:105px; }
+.workbench-trigger.compact.briefing-trigger { right:155px; }
+.mattie-hud .briefing-trigger[aria-expanded=true] { border-color: var(--hud-ink); }
+.workbench-loading { position:fixed; top:55px; right:14px; color:var(--hud-ink); }

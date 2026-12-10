@@ -1,0 +1,65 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+
+test('eight trace replays clear the multi-gradient attention and causal gates', async () => {
+  const benchmark = await import('./attention-benchmark.mjs').catch(error => {
+    if (error.code !== 'ERR_MODULE_NOT_FOUND') throw error
+    assert.fail('The executable attention benchmark is missing')
+  })
+  const { label, schemaVersion, metrics, scenarios, combinedHotPath } = await benchmark.runAttentionBenchmark()
+  assert.equal(label, 'Deterministic Trace-Replay Benchmark v2')
+  assert.equal(schemaVersion, 2)
+  assert.equal(scenarios.length, 8)
+  assert.deepEqual([...new Set(scenarios.map(scenario => scenario.logicalSessionCount))].sort((a, b) => a - b), [4, 8, 12])
+  assert.ok(scenarios.every(scenario => scenario.routingChecks >= 2))
+  for (const scenario of scenarios) {
+    assert.ok(!('offDeskCriticalCount' in scenario))
+    assert.ok(Number.isInteger(scenario.maxConcurrentCritical) && scenario.maxConcurrentCritical >= 1)
+    assert.ok(scenario.runtime.approvals >= scenario.criticalDelivered + scenario.runtime.noisyApprovals)
+    if (scenario.maxConcurrentCritical <= 4) assert.equal(scenario.offDeskCriticalStranded, 0, scenario.name)
+  }
+  const amended = scenarios.find(scenario => scenario.name === 'Mid-flight amendment and concurrent approvals')
+  assert.equal(amended?.maxConcurrentCritical, 2)
+  assert.equal(amended?.critical, 2)
+  assert.equal(amended?.criticalDelivered, 2)
+  assert.equal(amended?.offDeskCriticalPreempted, 2)
+  assert.equal(amended?.offDeskCriticalStranded, 0)
+  assert.equal(amended?.runtime.approvals, 4)
+  assert.equal(amended?.runtime.noisyApprovals, 1)
+  assert.equal(amended?.contractReevaluations, 1)
+  assert.ok(metrics.interruptionReductionPct >= 50)
+  assert.ok(metrics.contextCompressionPct >= 70)
+  assert.ok(metrics.unnecessaryApprovalReductionPct >= 40)
+  assert.ok(metrics.criticalRiskRecallPct >= 95)
+  assert.equal(metrics.causalInvalidationRecallPct, 100)
+  assert.equal(metrics.contextDriftRecallPct, 100)
+  assert.equal(metrics.falseValidStaleDeliveryCount, 0)
+  const intent = scenarios.find(scenario => scenario.name === 'Causal intent invalidation')
+  const drift = scenarios.find(scenario => scenario.name === 'Cross-session context drift')
+  assert.equal(intent?.causalCases?.find(item => item.expected === 'intent_invalidated')?.actual, 'intent_invalidated')
+  assert.equal(drift?.causalCases?.find(item => item.expected === 'context_stale')?.actual, 'context_stale')
+  assert.ok([intent, drift].every(scenario => scenario?.causalCases.some(item => item.expected === 'valid' && item.actual === 'valid')))
+  assert.equal(metrics.uncertainFalseAlignedCount, 0)
+  assert.equal(metrics.misroutedApprovalCount, 0)
+  assert.equal(metrics.offDeskCriticalStranded, 0)
+  assert.equal(metrics.offDeskCriticalPreempted,
+    scenarios.reduce((count, scenario) => count + scenario.offDeskCriticalPreempted, 0))
+  assert.ok(metrics.p99EvalLatencyMs < 5)
+  assert.deepEqual(combinedHotPath, { sessions: 12, steps: 100, samples: 120 })
+  assert.equal(metrics.slotThrashRate, 0)
+  assert.equal(metrics.subMarginThrashCount, 0)
+  assert.ok(metrics.validPromotionCount >= 1)
+  const hysteresis = scenarios.find(scenario => scenario.name === 'Dual hysteresis boundary')?.hysteresis
+  assert.equal(hysteresis?.beforeDwellPromotionCount, 0)
+  assert.ok(hysteresis?.subMarginFrames >= 4)
+  assert.ok(hysteresis?.maxSubMarginGap > 0 && hysteresis.maxSubMarginGap < hysteresis.margin)
+  assert.ok(hysteresis?.surgeGap >= hysteresis.margin)
+})
+
+test('CI benchmark output omits wall-clock variance while enforcing the measured budget', async () => {
+  const { runAttentionBenchmark, toCiReport } = await import('./attention-benchmark.mjs')
+  const pass = toCiReport(await runAttentionBenchmark())
+  assert.equal(pass.latencyGatePassed, true)
+  assert.equal(Object.hasOwn(pass.metrics, 'p99EvalLatencyMs'), false)
+  assert.deepEqual(pass, toCiReport(await runAttentionBenchmark()))
+})

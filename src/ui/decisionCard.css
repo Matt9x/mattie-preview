@@ -1,0 +1,189 @@
+.mattie-hud .hud-decision {
+  --decision-rule: #d2cec2;
+  --decision-muted: #636057;
+  position: absolute;
+  z-index: 3;
+  top: clamp(114px, 24vh, 225px);
+  inset-inline-end: calc(var(--drawer-offset, 0px) + max(24px, env(safe-area-inset-right)));
+  width: clamp(286px, 24.2vw, 355px);
+  max-height: calc(73dvh - 100px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: 12px;
+  background: #f6f3ea;
+  color: #292923;
+  scrollbar-width: thin;
+  box-shadow: 0 15px 32px -18px #33271b6b, 0 1px 2px #33271b18, inset 0 1px #fff;
+}
+.decision-header {
+  padding: 11px 15px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+  border-bottom: 1px solid var(--decision-rule);
+}
+.decision-meta, .decision-tag, .decision-specs dt, .decision-recommendation h3, .decision-adjustment label {
+  font: 600 9px/1.45 var(--hud-mono);
+  letter-spacing: .035em;
+  text-transform: uppercase;
+}
+.decision-meta { color: var(--decision-muted); display: flex; align-items: center; gap: 5px; min-width: 0; }
+.decision-meta > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.decision-meta > i { font-style: normal; opacity: .67; }
+.decision-tag {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  white-space: nowrap;
+  color: #893b1e;
+  padding: 3px 5px;
+  border: 1px solid #d7aa93;
+  border-radius: 3px;
+  background: #f9e9dc;
+}
+.decision-tag > i { width: 5px; height: 5px; background: var(--hud-orange); border-radius: 50%; }
+.decision-body { padding: 15px 15px 13px; }
+.decision-body h2 {
+  font-size: clamp(20px, 1.85vw, 27px);
+  line-height: 1.04;
+  font-weight: 690;
+  letter-spacing: -.047em;
+  margin: 0 0 8px;
+  overflow-wrap: anywhere;
+}
+.decision-rationale, .decision-reason, .decision-recommendation p {
+  margin: 0;
+  color: #524e44;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.decision-rationale { font-size: 12px; }
+.decision-specs {
+  border: 1px solid var(--decision-rule);
+  border-radius: 6px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 13px 0 0;
+  overflow: hidden;
+  background: #f0ede4;
+}
+.decision-specs > div { min-width: 0; padding: 7px 8px; }
+.decision-specs > div:nth-child(odd) { border-right: 1px solid var(--decision-rule); }
+.decision-specs > div:nth-child(n+3) { border-top: 1px solid var(--decision-rule); }
+.decision-specs dt { color: var(--decision-muted); margin: 0 0 2px; }
+.decision-specs dd { margin: 0; font-size: 12px; line-height: 1.25; font-weight: 650; overflow-wrap: anywhere; }
+.decision-intent { display: inline-block; }
+.hud-decision:is([data-intent=scope_conflict], [data-intent=high_risk]) .decision-intent { color: #9a390f; }
+.hud-decision[data-intent=uncertain] .decision-intent {
+  padding: 2px 4px; border: 1px solid #c6b798; border-radius: 3px; background: #e9e1d0; color: #5a4d33;
+}
+.decision-contract { display: flex; align-items: center; gap: 6px; margin-top: 8px; color: #645b4c; font: 10px/1.25 var(--hud-mono); }
+.decision-contract-version {
+  padding: 1px 4px; border: 1px solid #d2ccbd; border-radius: 3px; background: #eee9dd; font-variant-numeric: tabular-nums;
+}
+.decision-reason { margin-top: 7px; font-size: 10px; }
+.decision-recommendation {
+  margin-top: 12px;
+  padding: 8px 9px;
+  background: #eae4d8;
+  border-inline-start: 2px solid #92836c;
+  border-radius: 0 4px 4px 0;
+}
+.decision-recommendation h3 { margin: 0 0 4px; color: #494238; }
+.decision-recommendation p { font-size: 11px; }
+.decision-evidence {
+  margin-top: 12px;
+  display: grid;
+  gap: 5px;
+  font: 10px/1.45 var(--hud-mono);
+  overflow-wrap: anywhere;
+}
+.decision-evidence > code { font: inherit; }
+.decision-evidence > pre {
+  margin: 0;
+  padding: 7px;
+  max-height: 110px;
+  overflow: auto;
+  background: #2f3029;
+  border-radius: 4px;
+  color: #f4f0e5;
+  font: inherit;
+}
+.decision-evidence > p { margin: 0; }
+.decision-actions, .decision-adjustment > div { display: flex; justify-content: flex-end; gap: 6px; flex-wrap: wrap; }
+.decision-actions { padding: 9px 15px 11px; border-top: 1px solid var(--decision-rule); }
+.mattie-hud .hud-decision button {
+  min-height: 30px;
+  padding: 4px 8px;
+  border: 1px solid #cfc8ba;
+  border-radius: 5px;
+  color: #3d392e;
+  background: #f8f4ea;
+  font-size: 11px;
+  font-weight: 650;
+}
+.mattie-hud .hud-decision button:hover { background: #efe8da; }
+.mattie-hud .hud-decision button:active { translate: 0 1px; }
+.mattie-hud .hud-decision button:disabled { opacity: .55; cursor: default; }
+.mattie-hud .hud-decision .decision-back {
+  min-height: 23px;
+  padding: 2px 5px;
+  border-color: #d2ccbd;
+  white-space: nowrap;
+  font: 600 10px/1.25 var(--hud-mono);
+}
+.mattie-hud .hud-decision .decision-primary {
+  background: var(--hud-orange);
+  color: #241b15;
+  border-color: #b9430b;
+  box-shadow: inset 0 1px #ffffff45;
+}
+.mattie-hud .hud-decision .decision-primary:hover { background: #ff6322; }
+.mattie-hud .hud-decision .decision-recommended {
+  background: #1c1d1f;
+  border-color: #1c1d1f;
+  color: #f6f3ea;
+}
+.mattie-hud .hud-decision .decision-recommended:hover { background: #2a2b2d; }
+.mattie-hud .hud-decision .decision-caution {
+  background: transparent;
+  border-color: #ff4f00;
+  color: #d94100;
+}
+.mattie-hud .hud-decision .decision-caution:hover { background: rgb(255 79 0 / 5%); }
+.decision-adjustment { display: grid; gap: 5px; margin-top: 12px; }
+.decision-adjustment input {
+  width: 100%;
+  border: 1px solid #a9a190;
+  border-radius: 4px;
+  padding: 6px;
+  background: #fffcf5;
+  color: #292923;
+  font: inherit;
+}
+.decision-key-cue { margin: -4px 15px 10px; color: #893b1e; font-size: 10px; text-align: right; }
+@media (max-width: 760px) {
+  .mattie-hud .hud-decision {
+    top: auto;
+    bottom: max(88px, env(safe-area-inset-bottom));
+    inset-inline-end: 12px;
+    width: min(350px, calc(100vw - 24px));
+    max-height: min(58dvh, calc(100dvh - 170px));
+  }
+}
+.mattie-hud .hud-terminal-panel .hud-decision {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  max-height: inherit;
+}
+.hud-terminal-panel .decision-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 5px 9px;
+}
+.hud-terminal-panel .decision-back { justify-self: start; }
+.hud-terminal-panel .decision-meta { grid-row: 2; grid-column: 1 / -1; }
+
+body:has(dialog.workbench[open][data-studio-open=drawer]) .hud-decision { visibility: hidden; }

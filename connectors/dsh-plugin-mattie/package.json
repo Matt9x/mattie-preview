@@ -1,0 +1,14 @@
+{
+  "name": "dsh-plugin-mattie",
+  "version": "0.3.5",
+  "description": "DeepSeek Harness activity and optional local approval routing for the four-slot Mattie desk",
+  "type": "module",
+  "main": "./dist/index.mjs",
+  "exports": "./dist/index.mjs",
+  "files": ["dist", "README.md"],
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "prepack": "node pack.mjs",
+    "simulate": "node dist/simulator.mjs"
+  }
+}

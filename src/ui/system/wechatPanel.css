@@ -1,0 +1,22 @@
+.wechat-panel { gap: 12px; }
+.wechat-heading { justify-content: flex-start; flex-wrap: wrap; }
+.wechat-heading > .wb-system-pill { margin-inline-start: auto; }
+.wechat-indicator { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--wb-muted); }
+.wechat-indicator i { width: 7px; height: 7px; border-radius: 50%; background: #9a968a; }
+.wechat-indicator[data-state=connected] i { background: #53664e; }
+.wechat-indicator[data-state=token_expired] i { background: #f05617; }
+.wechat-indicator[data-state=qr_pending] i { background: #756d59; }
+.wechat-renewal { border-inline-start: 3px solid #f05617; background: #f1e9df; padding: 9px 11px; }
+.wechat-renewal p { margin: 3px 0 0; color: #635044; }
+.wechat-renewal small { display: block; margin-block-start: 7px; color: #635044; font-weight: 650; }
+.wechat-renewal ul { margin: 3px 0 0; padding-inline-start: 17px; overflow-wrap: anywhere; }
+.wechat-renewal li { margin-block: 2px; }
+.wb-editor .wechat-push-settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px 12px; }
+.wechat-push-settings legend, .wechat-facts dt { color: var(--wb-muted); font-size: 11px; }
+.wechat-facts { margin: 0; display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.wechat-facts dd { margin: 2px 0 0; font: 11px/1.4 Consolas, "Liberation Mono", monospace; }
+.wechat-qr { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.wechat-qr p { color: var(--wb-muted); margin-block-end: 0; }
+.wechat-qr-art { display: block; width: 145px; aspect-ratio: 1; height: auto; border: 1px solid var(--wb-rule); border-radius: 3px; background: white; }
+.wechat-endpoint form { display: flex; margin-block-start: 6px; align-items: end; flex-wrap: wrap; gap: 8px; }
+.wechat-endpoint label { flex: 1 1 160px; }
