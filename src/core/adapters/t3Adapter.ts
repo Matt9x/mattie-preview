@@ -8,6 +8,8 @@ import { T3Mapper } from './t3Mapper'
 type Request =
   | { kind: 'shell' }
   | { kind: 'thread'; threadId: string }
+  | { kind: 'output'; threadId: string; itemId: string }
+  | { kind: 'output-details'; threadId: string; itemId: string }
   | { kind: 'command'; key: string; deadline: ReturnType<typeof setTimeout>; resolve(result: AdjustmentResult): void }
 
 type T3ControlCommand =
@@ -77,6 +79,7 @@ export class T3Adapter implements DeskAdapter {
   private readonly mapper = new T3Mapper()
   private readonly requests = new Map<string, Request>()
   private readonly initializedThreads = new Set<string>()
+  private readonly commandStreams = new Map<string, { itemId: string; requestId: string; detailId?: string }>()
   private shellReady = false
   private generation = 0
   private sequence = 0
@@ -193,7 +196,8 @@ export class T3Adapter implements DeskAdapter {
   private request(tag: string, payload: unknown, context: Request) {
     const id = String(++this.sequence)
     this.requests.set(id, context)
-    if (!this.transport.send({ _tag: 'Request', id, tag, payload, headers: [] })) this.requests.delete(id)
+    if (this.transport.send({ _tag: 'Request', id, tag, payload, headers: [] })) return id
+    this.requests.delete(id)
   }
 
   private reset() {
@@ -205,6 +209,7 @@ export class T3Adapter implements DeskAdapter {
     }
     this.requests.clear()
     this.initializedThreads.clear()
+    this.commandStreams.clear()
     this.shellReady = false
     this.mapper.resetCursors()
   }
@@ -229,10 +234,22 @@ export class T3Adapter implements DeskAdapter {
           const failure = failureMessage(message.exit)
           request.resolve(this.failure(readOnlyFailure.test(failure) ? 'read_only' : 'rejected', failure))
         } else request.resolve({ status: 'forwarded', dispatchedToThread: false })
+      } else if (request.kind === 'output') {
+        const stream = this.commandStreams.get(request.threadId)
+        if (!error && stream?.requestId === id && this.mapper.commandNeedsExitCode(request.threadId, request.itemId)) {
+          stream.detailId = this.request('orchestration.getTurnItem', {
+            threadId: request.threadId, itemId: request.itemId,
+          }, { ...request, kind: 'output-details' })
+        }
+      } else if (request.kind === 'output-details') {
+        if (!error && record(message.exit) && record(message.exit.value)) {
+          this.mapper.commandDetails(request.threadId, request.itemId, message.exit.value.item).forEach(this.event)
+        }
       } else if (error) {
         if (request.kind === 'shell') this.transport.fail(failureMessage(message.exit))
         else {
           this.initializedThreads.delete(request.threadId)
+          this.stopCommandStream(request.threadId)
           this.transport.notice(failureMessage(message.exit))
         }
       } else {
@@ -240,7 +257,8 @@ export class T3Adapter implements DeskAdapter {
       }
       return
     }
-    if (message._tag !== 'Chunk' || !Array.isArray(message.values) || request.kind === 'command') return
+    if (message._tag !== 'Chunk' || !Array.isArray(message.values) ||
+      request.kind === 'command' || request.kind === 'output-details') return
     for (const item of message.values) {
       if (!record(item)) continue
       if (request.kind === 'shell') {
@@ -249,14 +267,17 @@ export class T3Adapter implements DeskAdapter {
           this.shellReady = true
           this.transport.ready()
         }
-      } else {
+      } else if (request.kind === 'thread') {
         const events = this.mapper.thread(request.threadId, item)
         events.forEach(this.event)
         if (this.mapper.threadReady(request.threadId)) this.initializedThreads.add(request.threadId)
+      } else {
+        this.mapper.commandOutput(request.threadId, request.itemId, item).forEach(this.event)
       }
     }
     this.transport.send({ _tag: 'Ack', requestId })
     if (request.kind === 'shell' && this.shellReady) this.subscribeThreads()
+    if (request.kind === 'thread') this.subscribeCommandOutput(request.threadId)
   }
 
   private subscribeThreads() {
@@ -266,10 +287,29 @@ export class T3Adapter implements DeskAdapter {
       if (missing.delete(request.threadId)) continue
       this.requests.delete(id)
       this.initializedThreads.delete(request.threadId)
+      this.stopCommandStream(request.threadId)
       this.transport.send({ _tag: 'Interrupt', requestId: id })
     }
     for (const threadId of missing) {
       this.request('orchestration.subscribeThread', { threadId, acceptBoundedSnapshot: true }, { kind: 'thread', threadId })
+    }
+  }
+
+  private subscribeCommandOutput(threadId: string) {
+    const itemId = this.mapper.commandTarget(threadId)
+    if (itemId === this.commandStreams.get(threadId)?.itemId) return
+    this.stopCommandStream(threadId)
+    if (!itemId) return
+    const requestId = this.request('orchestration.subscribeCommandOutput', { threadId, itemId }, { kind: 'output', threadId, itemId })
+    if (requestId) this.commandStreams.set(threadId, { itemId, requestId })
+  }
+
+  private stopCommandStream(threadId: string) {
+    const stream = this.commandStreams.get(threadId)
+    if (!stream) return
+    this.commandStreams.delete(threadId)
+    for (const requestId of [stream.requestId, stream.detailId]) {
+      if (requestId && this.requests.delete(requestId)) this.transport.send({ _tag: 'Interrupt', requestId })
     }
   }
 }

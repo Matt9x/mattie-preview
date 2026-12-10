@@ -44,6 +44,73 @@ test('reasoning, editing with a real patch, command execution, and completion', 
   assert.deepEqual(m.thread('a', item(7, 'reasoning', { text: 'Late output' })), [])
 })
 
+test('retains exact command output and reconciles a late exit code after the run ends', () => {
+  const m = make()
+  const command = { id: 'command-a', ordinal: 4, input: 'npm test' }
+  const initial = patch(m.thread('a', item(2, 'command_execution', command)))
+  assert.deepEqual(initial.commandOutput, {
+    id: 'command-a', command: 'npm test', text: '', truncated: false, running: true, exitCode: null,
+  })
+  assert.equal(patch(m.commandOutput('a', 'command-a', {
+    kind: 'replace', text: '  first line\r\n', truncated: true, running: true,
+  })).lastLog, '$ npm test')
+  const tail = patch(m.commandOutput('a', 'command-a', {
+    kind: 'append', text: 'second line  \n', truncated: false, running: true,
+  }))
+  assert.equal(tail.commandOutput?.text, '  first line\r\nsecond line  \n')
+  assert.equal(tail.commandOutput?.truncated, true)
+  const runCompleted = patch(m.thread('a', event(3, 'run.updated', { id: 'run-a', threadId: 'a', status: 'completed' })))
+  assert.equal(runCompleted.commandOutput?.running, true)
+  const terminal = patch(m.thread('a', item(4, 'command_execution', {
+    ...command, status: 'completed', exitCode: 0,
+  })))
+  assert.equal(terminal.status, 'COMPLETED')
+  assert.deepEqual(terminal.commandOutput, { ...tail.commandOutput, running: false, exitCode: 0 })
+})
+
+test('retains only the latest command and bounds a streamed output tail', () => {
+  const m = make()
+  const older = { id: 'first', ordinal: 1, input: 'first' }
+  const newer = { id: 'second', ordinal: 2, input: 'second' }
+  m.thread('a', item(2, 'command_execution', older))
+  m.thread('a', item(3, 'command_execution', newer))
+  m.thread('a', item(4, 'command_execution', { ...older, status: 'completed', exitCode: 3 }))
+  assert.deepEqual(m.commandOutput('a', 'first', {
+    kind: 'replace', text: 'old output', truncated: false, running: false,
+  }), [])
+  const bounded = patch(m.commandOutput('a', 'second', {
+    kind: 'replace', text: 'prefix' + 'x'.repeat(20_000) + '\nlast  ', truncated: false, running: true,
+  })).commandOutput
+  assert.ok(bounded)
+  assert.equal(bounded.id, 'second')
+  assert.equal(bounded.text.length, 16_384)
+  assert.equal(bounded.text.endsWith('\nlast  '), true)
+  assert.equal(bounded.truncated, true)
+})
+
+test('hydrates completed command output from a fresh thread snapshot without regressing run status', () => {
+  const m = new T3Mapper()
+  m.shell(shell([row('a', 'completed')]))
+  const selection = patch(m.thread('a', { kind: 'snapshot', snapshotSequence: 8, projection: {
+    thread: { id: 'a' }, nodes: [], runtimeRequests: [],
+    runs: [
+      { threadId: 'a', id: 'old-run', ordinal: 1, status: 'completed' },
+      { threadId: 'a', id: 'recent-run', ordinal: 2, status: 'completed' },
+    ],
+    turnItems: [
+      { type: 'command_execution', threadId: 'a', runId: 'old-run', id: 'old-cmd', ordinal: 8,
+        input: 'old', output: 'old', status: 'completed', exitCode: 0 },
+      { type: 'command_execution', threadId: 'a', runId: 'recent-run', id: 'recent-cmd', ordinal: 1,
+        input: 'recent', output: ' result\n', status: 'failed', exitCode: 7 },
+    ],
+  } }))
+  assert.equal(selection.status, 'COMPLETED')
+  assert.deepEqual(selection.commandOutput, {
+    id: 'recent-cmd', command: 'recent', text: ' result\n', truncated: false, running: false, exitCode: 7,
+  })
+  assert.equal(m.commandTarget('a'), undefined)
+})
+
 test('only live approval requests become actionable, with the matching prompt and timestamp', () => {
   const m = make()
   m.thread('a', item(2, 'file_change', { fileName: 'schema.sql', oldStr: 'a', newStr: 'b' }))

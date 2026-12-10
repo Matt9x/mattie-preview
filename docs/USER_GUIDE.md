@@ -207,6 +207,8 @@ Choose **T3 Serve**, enter `ws://127.0.0.1:3773` and paste the token into **Acce
 
 **Approve** accepts the selected pending request. **Abort** declines a pending request or interrupts its current run. **Adjust** declines the request and sends your guidance to that T3 thread after T3 acknowledges the decline. Mattie reports when guidance delivery cannot be confirmed. **Pause** interrupts the current run and holds queued work. Press it again to let T3 start the queued work.
 
+Open the session's Terminal inspector to see **Command output** as it arrives. Mattie keeps the latest monitored command's output tail, indicates when older text was truncated, and shows the exit code when T3 reports one.
+
 ## Verify a change
 
 ```sh

@@ -5,6 +5,7 @@ import type { AgentSlot } from '../core/types'
 import { AgentIcon } from './icons/AgentIcon'
 import SlotStrip, { slotNumber, slotProvenance, statusNames } from './SlotStrip'
 import CausalTrail from './CausalTrail'
+import TerminalCommandOutput from './TerminalCommandOutput'
 import './terminalInspector.css'
 
 const clock = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' })
@@ -55,6 +56,7 @@ export default function TerminalInspector({ onReviewDecision }: { onReviewDecisi
       {slot.adjustmentNote && <section className="terminal-adjustment" aria-label="Saved adjustment">
         <h3 className="hud-caption">Saved adjustment</h3><p>{slot.adjustmentNote}</p>
       </section>}
+      {slot.commandOutput && <TerminalCommandOutput key={`${slot.id}:${slot.commandOutput.id}`} output={slot.commandOutput} />}
       <h3 className="hud-caption">Event log</h3>
       <div className="terminal-log" ref={log} role="log" aria-label="Activity log" tabIndex={0}>
         {entries.length ? entries.map(entry => <div key={entry.id}>

@@ -27,6 +27,24 @@
   padding: 15px 18px; display: block;
 }
 .terminal-content h3 { margin: 0 0 8px; }
+.terminal-command-output { min-width: 0; margin-bottom: 16px; }
+.terminal-command-heading {
+  display: flex; align-items: baseline; flex-wrap: wrap; justify-content: space-between;
+  gap: 4px 8px; margin-bottom: 7px;
+}
+.terminal-command-heading h3 { margin: 0; }
+.terminal-command-heading [role=status], .terminal-command-label, .terminal-command-note {
+  color: #5d6055; font: 10px/1.45 var(--hud-mono); overflow-wrap: anywhere;
+}
+.terminal-command-label { display: block; white-space: pre-wrap; margin: 0 0 6px; }
+.terminal-command-note { margin: 4px 0 0; }
+.terminal-command-output pre {
+  max-height: min(24dvh, 205px); margin: 0; padding: 8px; overflow: auto; overscroll-behavior: contain;
+  scrollbar-width: thin; border-radius: 4px; color: #f0f0e5; background: #272a24;
+  font: 11px/1.5 var(--hud-mono); white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 4;
+}
+.terminal-command-output pre code { font: inherit; }
+.terminal-command-output pre:focus-visible { outline: 2px solid #736a58; outline-offset: 2px; }
 .terminal-log, .terminal-diff pre { font: 11px/1.5 var(--hud-mono); scrollbar-width: thin; font-variant-numeric: tabular-nums; }
 .terminal-log { max-height: min(14dvh, 126px); min-height: 40px; overflow: auto; }
 .terminal-log > div { display: flex; align-items: baseline; gap: 10px; overflow-wrap: anywhere; }

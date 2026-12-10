@@ -1,6 +1,6 @@
 [package]
 name = "mattie"
-version = "0.3.0"
+version = "0.3.1"
 description = "Embodied multi-agent desk console"
 edition = "2021"
 publish = false

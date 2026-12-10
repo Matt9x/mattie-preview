@@ -17,6 +17,100 @@ async function until(check: () => boolean) {
   assert.fail('Timed out waiting for transport state.')
 }
 
+test('subscribes to the latest command, ignores superseded output and refreshes the tail on reconnect', async t => {
+  const server = new WebSocketServer({ host: '127.0.0.1', port: 0 })
+  await once(server, 'listening')
+  type RPCFrame = { _tag: string; tag?: string; id: string; requestId?: string; payload: Record<string, unknown> }
+  const connections: { peer: Peer; received: RPCFrame[] }[] = []
+  server.on('connection', peer => {
+    const received: RPCFrame[] = []
+    connections.push({ peer, received })
+    peer.on('message', data => received.push(JSON.parse(data.toString())))
+  })
+  let latest: Extract<DeskEvent, { type: 'slots.snapshot' }> | undefined
+  const adapter = new T3Adapter('ws://127.0.0.1:' + (server.address() as AddressInfo).port, undefined, () => {}, event => {
+    if (event.type === 'slots.snapshot') latest = event
+  })
+  t.after(async () => {
+    adapter.disconnect()
+    server.clients.forEach(peer => peer.terminate())
+    await new Promise<void>(resolve => server.close(() => resolve()))
+  })
+  adapter.connect()
+
+  const threadId = 'thread-output'
+  const runId = 'run-output'
+  const command = (itemId: string, ordinal: number) => ({
+    id: itemId, threadId, runId, ordinal, type: 'command_execution', status: 'running', input: 'npm test',
+  })
+  const send = (connection: typeof connections[number], id: string, ...values: unknown[]) =>
+    connection.peer.send(JSON.stringify({ _tag: 'Chunk', requestId: id, values }))
+  async function subscribe(connectionIndex: number, itemId: string, ordinal: number) {
+    await until(() => connections[connectionIndex]?.received.some(frame => frame.tag === 'orchestration.subscribeShell'))
+    const connection = connections[connectionIndex]
+    const shell = connection.received.find(frame => frame.tag === 'orchestration.subscribeShell')!
+    send(connection, shell.id, { kind: 'snapshot', snapshot: { snapshotSequence: 1,
+      threads: [{ id: threadId, status: 'running', activeRunId: runId, providerInstanceId: 'codex' }],
+    } })
+    await until(() => connection.received.some(frame => frame.tag === 'orchestration.subscribeThread'))
+    const thread = connection.received.find(frame => frame.tag === 'orchestration.subscribeThread')!
+    send(connection, thread.id, { kind: 'snapshot', snapshotSequence: 2, projection: {
+      thread: { id: threadId }, runs: [{ id: runId, threadId, status: 'running' }],
+      turnItems: [command(itemId, ordinal)], runtimeRequests: [],
+    } })
+    return { connection, thread }
+  }
+  const output = () => latest?.slots.find(slot => slot.id === 't3:' + threadId)?.commandOutput
+  const subscriptions = (connection: typeof connections[number]) =>
+    connection.received.filter(frame => frame.tag === 'orchestration.subscribeCommandOutput')
+  const { connection, thread } = await subscribe(0, 'first-command', 1)
+  await until(() => subscriptions(connection).length === 1)
+  const first = subscriptions(connection)[0]
+  assert.deepEqual(first.payload, { threadId, itemId: 'first-command' })
+  send(connection, first.id, { kind: 'replace', text: 'first\n', truncated: false, running: true })
+  await until(() => output()?.text === 'first\n')
+  await until(() => connection.received.some(frame => frame._tag === 'Ack' && frame.requestId === first.id))
+
+  send(connection, thread.id, { kind: 'event', sequence: 3, event: {
+    threadId, runId, type: 'turn-item.updated', payload: command('second-command', 2),
+  } })
+  await until(() => subscriptions(connection).length === 2)
+  const second = subscriptions(connection)[1]
+  assert.deepEqual(second.payload, { threadId, itemId: 'second-command' })
+  assert.ok(connection.received.some(frame => frame._tag === 'Interrupt' && frame.requestId === first.id))
+  send(connection, first.id, { kind: 'replace', text: 'superseded', truncated: false, running: true })
+  send(connection, second.id, { kind: 'replace', text: 'second\n', truncated: false, running: true })
+  await until(() => output()?.text === 'second\n')
+  connection.peer.terminate()
+
+  const reconnected = await subscribe(1, 'second-command', 2)
+  await until(() => subscriptions(reconnected.connection).length === 1)
+  const resumed = subscriptions(reconnected.connection)[0]
+  assert.notEqual(resumed.id, second.id)
+  send(reconnected.connection, resumed.id,
+    { kind: 'append', text: 'unanchored', truncated: false, running: true },
+    { kind: 'replace', text: 'whole replay\n', truncated: false, running: true },
+    { kind: 'append', text: '  tail  ', truncated: false, running: false },
+  )
+  await until(() => output()?.running === false)
+  assert.equal(output()?.text, 'whole replay\n  tail  ')
+  reconnected.connection.peer.send(JSON.stringify({
+    _tag: 'Exit', requestId: resumed.id, exit: { _tag: 'Success' },
+  }))
+  await until(() => reconnected.connection.received.some(frame => frame._tag === 'Ack' && frame.requestId === resumed.id))
+  await until(() => reconnected.connection.received.some(frame => frame.tag === 'orchestration.getTurnItem'))
+  const detail = reconnected.connection.received.find(frame => frame.tag === 'orchestration.getTurnItem')!
+  assert.deepEqual(detail.payload, { threadId, itemId: 'second-command' })
+  reconnected.connection.peer.send(JSON.stringify({
+    _tag: 'Exit', requestId: detail.id, exit: { _tag: 'Success', value: {
+      item: { ...command('second-command', 2), status: 'completed', exitCode: 0, output: 'whole replay\n  tail  ' },
+    } },
+  }))
+  await until(() => output()?.exitCode === 0)
+  assert.equal(subscriptions(reconnected.connection).length, 1)
+  assert.equal(connections.length, 2)
+})
+
 test('release-v0.1.13 ticket, Effect RPC streams, controls, and fresh subscriptions after socket loss', async t => {
   const tickets: string[] = []
   const server = createServer((req, res) => {

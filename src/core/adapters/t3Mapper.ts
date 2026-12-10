@@ -1,6 +1,6 @@
 // T3 Code v0.1.13, bc0f04da94: packages/contracts/src/orchestrationV2.ts.
 // The socket adapter routes Effect RPC chunks by subscription ID before calling these methods.
-import type { AgentSlot, AgentStatus, DeskEvent, DiffPreview, LogEntry, PendingApproval, SlotIndex } from '../types'
+import type { AgentSlot, AgentStatus, CommandOutput, DeskEvent, DiffPreview, LogEntry, PendingApproval, SlotIndex } from '../types'
 
 type Row = Record<string, unknown>
 const record = (value: unknown): value is Row => !!value && typeof value === 'object' && !Array.isArray(value)
@@ -14,6 +14,27 @@ const indices: SlotIndex[] = [0, 1, 2, 3]
 const working = new Set(['preparing', 'starting', 'running', 'waiting'])
 const stopped = new Set(['interrupted', 'failed', 'cancelled', 'rolled_back'])
 const approvalKinds = new Set(['command', 'file-read', 'file-change', 'mcp-elicitation', 'permission'])
+const activeCommandStates = new Set(['pending', 'running', 'waiting'])
+const commandOutputLimit = 16 * 1024
+
+function outputTail(text: string, truncated: boolean) {
+  if (text.length <= commandOutputLimit) return { text, truncated }
+  const offset = text.length - commandOutputLimit
+  const lead = text.charCodeAt(offset)
+  return { text: text.slice(lead >= 0xdc00 && lead <= 0xdfff ? offset + 1 : offset), truncated: true }
+}
+
+interface TrackedCommand {
+  runId: string
+  ordinal: number
+  observedInRun: boolean
+  streamRunning?: boolean
+  output: CommandOutput
+}
+
+function commandRow(row: Row): row is Row & { id: string; runId: string; input: string } {
+  return row.type === 'command_execution' && id(row.id) && id(row.runId) && id(row.input)
+}
 
 interface Shell {
   id: string
@@ -73,6 +94,7 @@ class Thread {
   held = new Set<string>()
   requests = new Map<string, RuntimeRequest>()
   prompts = new Map<string, PendingApproval>()
+  command?: TrackedCommand
   previous?: AgentSlot
   previousHeld = false
 
@@ -161,6 +183,46 @@ class Thread {
     }
   }
 
+  commandItem(row: Row, historical = false) {
+    if (!commandRow(row) || row.threadId !== this.shell.id) return
+    const latest = this.command
+    const same = latest?.output.id === row.id && latest.runId === row.runId ? latest : undefined
+    const active = activeCommandStates.has(String(row.status))
+    const observedInRun = active || row.runId === this.runId || same?.observedInRun === true
+    if (!same && !historical && row.runId !== this.runId) return
+    if (!same && latest?.runId === row.runId && ordinal(row) < latest.ordinal) return
+    if (!observedInRun && typeof row.output !== 'string') return
+    const previous = same?.output
+    const persisted = same?.streamRunning === undefined && typeof row.output === 'string'
+      ? outputTail(row.output, false) : undefined
+    const output: CommandOutput = {
+      id: row.id, command: row.input.slice(0, 4_096),
+      text: persisted?.text ?? previous?.text ?? '',
+      truncated: persisted?.truncated ?? previous?.truncated ?? false,
+      running: active && same?.streamRunning !== false,
+      exitCode: typeof row.exitCode === 'number' && Number.isSafeInteger(row.exitCode) ? row.exitCode : previous?.exitCode ?? null,
+    }
+    if (same && previous && same.observedInRun === observedInRun && output.command === previous.command && output.text === previous.text &&
+      output.truncated === previous.truncated && output.running === previous.running && output.exitCode === previous.exitCode) return
+    this.command = { runId: row.runId, ordinal: ordinal(row), observedInRun, streamRunning: same?.streamRunning, output }
+  }
+
+  commandFrame(itemId: string, frame: Row) {
+    const command = this.command
+    if (!command || command.output.id !== itemId || command.streamRunning === false ||
+      (frame.kind !== 'replace' && frame.kind !== 'append') || typeof frame.text !== 'string' ||
+      typeof frame.truncated !== 'boolean' || typeof frame.running !== 'boolean') return
+    if (frame.kind === 'append' && command.streamRunning === undefined) return
+    const previous = command.output
+    const append = frame.kind === 'append'
+    const tail = outputTail(append ? previous.text + frame.text : frame.text, frame.truncated || (append && previous.truncated))
+    const running = frame.running && previous.running
+    command.streamRunning = frame.running
+    if (tail.text !== previous.text || tail.truncated !== previous.truncated || running !== previous.running) {
+      command.output = { ...previous, ...tail, running }
+    }
+  }
+
   approval(): PendingApproval | undefined {
     const request = this.requests.entries().next().value
     if (!request) return
@@ -179,12 +241,13 @@ class Thread {
       ? this.diff : undefined
     const slot: AgentSlot = { id: 't3:' + this.shell.id, slotIndex: this.index, name: this.shell.title,
       provider: this.shell.provider, status, taskLabel, lastLog, progress: status === 'COMPLETED' ? 1 : 0,
-      diff: approval ? approvalDiff : status === 'CODING' ? this.diff : undefined, pendingApproval: approval }
+      diff: approval ? approvalDiff : status === 'CODING' ? this.diff : undefined, pendingApproval: approval,
+      ...(this.command && { commandOutput: this.command.output }) }
     const previous = this.previous
     const paused = this.held.size > 0
     if (previous && previous.name === slot.name && previous.provider === slot.provider &&
       previous.status === status && previous.taskLabel === taskLabel && previous.lastLog === lastLog &&
-      previous.diff === slot.diff && previous.pendingApproval?.id === approval?.id &&
+      previous.diff === slot.diff && previous.commandOutput === slot.commandOutput && previous.pendingApproval?.id === approval?.id &&
       previous.pendingApproval?.requestedAt === approval?.requestedAt && this.previousHeld === paused) return false
     this.previous = slot
     this.previousHeld = paused
@@ -214,6 +277,7 @@ export class T3Mapper {
       thread.diff = undefined
       thread.diffNodeId = undefined
       thread.activity = runActivity(thread.runStatus)
+      if (thread.command) thread.command.streamRunning = undefined
     }
   }
 
@@ -229,6 +293,30 @@ export class T3Mapper {
   }
 
   threadReady(threadId: string) { return this.assigned.get(threadId)?.hydrated === true }
+
+  commandTarget(threadId: string) {
+    const thread = this.assigned.get(threadId)
+    return thread?.hydrated && thread.command?.observedInRun ? thread.command.output.id : undefined
+  }
+
+  commandNeedsExitCode(threadId: string, itemId: string) {
+    const command = this.assigned.get(threadId)?.command?.output
+    return command?.id === itemId && command.exitCode === null
+  }
+
+  commandOutput(threadId: string, itemId: string, frame: unknown): DeskEvent[] {
+    const thread = this.assigned.get(threadId)
+    if (!thread || !this.synchronized || !record(frame)) return []
+    thread.commandFrame(itemId, frame)
+    return this.update(thread) ? [this.snapshot()] : []
+  }
+
+  commandDetails(threadId: string, itemId: string, item: unknown): DeskEvent[] {
+    const thread = this.assigned.get(threadId)
+    if (!thread || !this.synchronized || thread.command?.output.id !== itemId || !record(item) || item.id !== itemId) return []
+    thread.commandItem(item)
+    return this.update(thread) ? [this.snapshot()] : []
+  }
 
   approval(approvalId: string): Target | undefined {
     if (!this.synchronized) return
@@ -302,7 +390,14 @@ export class T3Mapper {
       thread.requests.clear()
       thread.prompts.clear()
       // Only current-run items can update activity or contribute prompt text.
-      for (const item of records(p.turnItems).sort((a, b) => ordinal(a) - ordinal(b))) thread.item(item)
+      const turnItems = records(p.turnItems).sort((a, b) => ordinal(a) - ordinal(b))
+      for (const item of turnItems) thread.item(item)
+      const runOrdinals = new Map(runs.map(run => [run.id, ordinal(run)]))
+      const runOrder = (runId: unknown) => id(runId) && runId === thread.runId ? Infinity : runOrdinals.get(runId) ?? -1
+      const newestCommand = turnItems.filter(item => commandRow(item) && item.threadId === threadId && runOrder(item.runId) >= 0)
+        .sort((a, b) => (runOrder(a.runId) === runOrder(b.runId)
+          ? ordinal(b) - ordinal(a) : runOrder(b.runId) - runOrder(a.runId)))[0]
+      if (newestCommand && runOrder(newestCommand.runId) >= runOrder(thread.command?.runId)) thread.commandItem(newestCommand, true)
       const nodeIds = new Set(records(p.nodes).filter(node => node.runId === thread.runId && id(node.id)).map(node => node.id))
       for (const request of records(p.runtimeRequests)) {
         if (thread.runId && nodeIds.has(request.nodeId)) thread.request(request)
@@ -315,7 +410,10 @@ export class T3Mapper {
       if (row.threadId !== undefined && row.threadId !== threadId) return []
       thread.cursor = value.sequence
       if (e.type === 'run.updated' || e.type === 'run.created') thread.run(row, value.sequence)
-      else if (e.type === 'turn-item.updated') thread.item(row)
+      else if (e.type === 'turn-item.updated') {
+        thread.commandItem(row)
+        thread.item(row)
+      }
       else if (e.type === 'runtime-request.updated' && thread.runId && value.sequence >= thread.runBoundary &&
         (e.runId === undefined || e.runId === thread.runId)) thread.request(row)
       else if (e.type === 'provider-session.attached' || e.type === 'provider-session.updated') {

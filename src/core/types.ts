@@ -42,6 +42,15 @@ export interface DiffPreview {
   lines: string[]
 }
 
+export interface CommandOutput {
+  id: string
+  command: string
+  text: string
+  truncated: boolean
+  running: boolean
+  exitCode: number | null
+}
+
 export interface AgentSlot {
   id: string
   slotIndex: SlotIndex
@@ -53,6 +62,7 @@ export interface AgentSlot {
   progress: number
   lastLog: string
   diff?: DiffPreview
+  commandOutput?: CommandOutput
   pendingApproval?: PendingApproval
   source?: DataSourceMode
   sourceLabel?: string
