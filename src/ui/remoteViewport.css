@@ -1,0 +1,28 @@
+.remote-strip {
+  position: absolute; z-index: 12; top: max(74px, 10%); left: 50%; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 12px; padding: 10px 12px; width: max-content;
+  max-width: calc(100% - 24px); border: 1px solid #56574f; border-radius: 12px;
+  background: #252723; color: #f6f2e8; box-shadow: 0 6px 20px #211e182b, inset 0 1px #ffffff16;
+  pointer-events: auto; font-size: 12px;
+}
+.remote-strip-title { display: grid; gap: 3px; min-width: 0; }
+.remote-strip-title span { max-width: 225px; color: #c7c9bb; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.remote-strip-title strong::before { content: ''; display: inline-block; margin: 0 7px 1px 0; width: 6px; height: 6px; background: #cfee82; border-radius: 50%; }
+.remote-strip[data-pending=true] strong::before { background: #ff732f; }
+.remote-strip output { color: #dbf89b; font: 600 19px var(--hud-mono); letter-spacing: .09em; }
+.remote-strip time, .remote-strip kbd { font: 11px var(--hud-mono); color: #d4d6cb; }
+.remote-strip-actions { display: flex; align-items: center; gap: 6px; }
+.mattie-hud .remote-strip button { min-height: 34px; padding: 6px 10px; border-radius: 6px; border: 1px solid #686b60; white-space: nowrap; }
+.mattie-hud .remote-strip button:hover { background-color: #454840; }
+.mattie-hud .remote-strip .remote-allow { background: #ff7339; border-color: #ff8b55; color: #221b16; font-weight: 700; }
+.mattie-hud .remote-strip .remote-allow:hover { background: #ff905e; }
+.remote-stage-cursor {
+  position: absolute; z-index: 10; width: 21px; height: 21px; transform: translate(-50%,-50%);
+  border: 2px solid #ff621f; box-shadow: 0 0 0 1px #44251075, inset 0 0 0 1px #fff9;
+  border-radius: 50%; pointer-events: none !important; user-select: none;
+}
+.remote-stage-cursor::after { content: ''; position: absolute; inset: 6px; border-radius: 50%; background: #ff621f; }
+@media (max-width: 630px) {
+  .remote-strip { gap: 8px; flex-wrap: wrap; justify-content: center; }
+  .remote-strip-title span { max-width: 160px; }
+}

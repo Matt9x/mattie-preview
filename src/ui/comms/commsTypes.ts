@@ -1,5 +1,6 @@
 import type { ConnectionStatus } from '../../core/types'
 import type { ExecutionSettings } from '../workbenchClient'
+import type { FleetPlan } from '../../../daemon/comms/fleet.mjs'
 
 export const agentIds = ['claude', 'codex', 'zcode', 'dsh', 'antigravity', 'lead'] as const
 export type AgentId = typeof agentIds[number]
@@ -73,7 +74,23 @@ export interface ErrorCard {
 
 export type CommsCard = DiffCard | SummaryCard | ApprovalCard | ErrorCard
 
+export interface FleetReview {
+  files: { path: string; lines: string[]; truncated: boolean; preexisting: boolean; reviewed: boolean; note?: string }[]
+  omitted: number
+  limited: boolean
+  branch: string | null
+  version: number
+}
+
+export interface ReviewInput { messageId: string; version: number; index: number; reviewed: boolean; note?: string }
+
 export interface CommsMessage {
+  fleet?: FleetPlan
+  fleetId?: string
+  fleetRunId?: string
+  finishedAt?: number
+  review?: FleetReview
+  reviewError?: string
   id: string
   roomId: string
   role: 'user' | 'agent' | 'system'
@@ -90,6 +107,9 @@ export interface CommsMessage {
 }
 
 export interface ActiveRoomRun {
+  fleetId?: string
+  phase?: 'waiting' | 'running' | 'comparing'
+  pendingCount?: number
   id: string
   roomId: string
   turn: number
@@ -132,8 +152,10 @@ export interface CommsClient {
   updateRoom(roomId: string, input: Partial<CommsRoomInput>): Promise<CommsRoom>
   deleteRoom(roomId: string): Promise<void>
   send(roomId: string, input: CommsSendInput): Promise<void>
+  dispatchFleet(room: CommsRoom, plan: FleetPlan): Promise<string>
+  reviewFile(roomId: string, input: ReviewInput): Promise<void>
   relay(roomId: string, input: CommsRelayInput): Promise<void>
-  stop(roomId: string): Promise<void>
+  stop(roomId: string, runId?: string): Promise<void>
   markRead(roomId: string): Promise<void>
   promoteTodo(messageId: string): Promise<{ id: string }>
   decideApproval(id: string, decision: 'approve' | 'abort'): Promise<void>

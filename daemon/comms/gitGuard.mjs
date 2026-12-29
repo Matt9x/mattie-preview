@@ -6,10 +6,10 @@ import path from 'node:path'
 import { promisify } from 'node:util'
 import { redactLog, resolveProgram, targetDirectory } from '../agentRunner.mjs'
 import { defaultGitSafety } from './commsStore.mjs'
+import { privatePath } from './fleet.mjs'
 
 const exec = promisify(execFile)
 const primaryBranch = new Set(['main', 'master'])
-const privatePath = /(?:^|\/)(?:\.env[^/]*|\.aws|\.ssh|\.gnupg|\.secrets?|secrets?|credentials?|\.npmrc|\.pypirc|\.netrc|\.git-credentials|id_rsa[^/]*|id_ed25519[^/]*|[^/]+\.(?:pem|key|p12|pfx))(?=\/|$)/i
 const privateDirectories = ['.aws', '.ssh', '.gnupg', '.secret', '.secrets', 'secret', 'secrets', 'credential', 'credentials']
 const privatePatterns = [...privateDirectories.flatMap(name => [name, name + '/**']),
   '.env*', '.npmrc', '.pypirc', '.netrc', '.git-credentials', 'id_rsa*', 'id_ed25519*', '*.pem', '*.key', '*.p12', '*.pfx']
@@ -191,7 +191,7 @@ async function fileInventory(directory, signal) {
       } catch (error) { if (error.code !== 'ENOENT') throw error }
     }
   }
-  return entries
+  return { files: entries, limited: remaining <= 0 }
 }
 
 async function revisionAt(cwd, signal) {
@@ -204,7 +204,7 @@ async function revisionAt(cwd, signal) {
 
 export async function captureWorkspace(workspace, signal, baseline) {
   if (!workspace.root) return {
-    files: await fileInventory(workspace.cwd, signal), patches: new Map(), branch: null, revision: null,
+    ...await fileInventory(workspace.cwd, signal), patches: new Map(), branch: null, revision: null,
   }
   const revision = await revisionAt(workspace.cwd, signal)
   const [status, diff, branch] = await Promise.all([
@@ -212,7 +212,7 @@ export async function captureWorkspace(workspace, signal, baseline) {
     git(workspace.cwd, ['diff', '--relative', '--no-ext-diff', '--no-textconv', '--no-color', '--no-renames',
       '--src-prefix=a/', '--dst-prefix=b/', '--unified=2',
       ...(baseline?.revision || revision ? [baseline?.revision ?? revision] : ['--cached']), '--', ...statusPaths], signal).catch(error => {
-      if (error.code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER') return { stdout: '' }
+      if (error.code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER') return { stdout: '', limited: true }
       throw error
     }),
     branchAt(workspace.root, signal),
@@ -236,7 +236,60 @@ export async function captureWorkspace(workspace, signal, baseline) {
     patches.set(name, 'diff --git ' + section)
     files.set(name, createHash('sha256').update(section).digest('hex'))
   }
-  return { files, patches, branch, revision }
+  // A Git status code such as "??" stays constant when an existing untracked
+  // file changes. Record metadata only, never contents, for paths without hunks.
+  const metadata = [...files.keys()].filter(name => !patches.has(name))
+  const limit = 2000
+  let limited = Boolean(diff.limited) || metadata.length > limit
+  for (let offset = 0; offset < Math.min(limit, metadata.length); offset += 32) {
+    signal?.throwIfAborted()
+    await Promise.all(metadata.slice(offset, Math.min(limit, offset + 32)).map(async name => {
+      const target = path.resolve(workspace.cwd, name)
+      const relative = path.relative(workspace.cwd, target)
+      if (!relative || relative.startsWith('..' + path.sep) || relative === '..' || path.isAbsolute(relative)) {
+        limited = true
+        return
+      }
+      try {
+        const info = await lstat(target, { bigint: true })
+        if (info.isFile()) files.set(name, [files.get(name), info.size, info.mtimeNs, info.ino].join(':'))
+      } catch (error) {
+        if (error.code !== 'ENOENT') limited = true
+      }
+    }))
+  }
+  return { files, patches, branch, revision, limited }
+}
+
+function previewLine(line) {
+  const prefix = /^[+ -]/.test(line) ? line[0] : ''
+  const body = prefix ? line.slice(1) : line
+  return prefix + /^[\t ]*/.exec(body)[0].slice(0, 60) + redactLog(body)
+}
+
+// Compare the whole batch once, inside the checkout lock. A parallel turn's
+// individual observation cannot establish authorship. Never read untracked text.
+export function fleetReview(before, after, sanitize) {
+  const changed = [...new Set([...before.files.keys(), ...after.files.keys()])]
+    .filter(file => before.files.get(file) !== after.files.get(file) && !privatePath.test(file)).sort()
+  let budget = 24000
+  const files = changed.slice(0, 60).map(file => {
+    const name = sanitize(redactLog(file))
+    const patch = after.patches.get(file)
+    const lines = []
+    let truncated = false
+    if (patch && name === file) {
+      for (const line of patch.trimEnd().split(/\r?\n/)) {
+        const safe = sanitize(previewLine(line))
+        if (lines.length >= 120 || budget < safe.length + 1) { truncated = true; break }
+        lines.push(safe)
+        budget -= safe.length + 1
+      }
+    }
+    return { path: name, lines, truncated, preexisting: before.files.has(file), reviewed: false }
+  })
+  return { files, omitted: changed.length - files.length, limited: Boolean(before.limited || after.limited),
+    branch: after.branch && sanitize(redactLog(after.branch)), version: 0 }
 }
 
 export function workspaceCards(before, after, result) {
@@ -250,12 +303,7 @@ export function workspaceCards(before, after, result) {
   }]
   const patch = changes.map(file => after.patches.get(file)).filter(Boolean).join('')
   if (patch) {
-    const lines = patch.split(/\r?\n/).slice(0, 55).map(line => {
-      const prefix = /^[+ -]/.test(line) ? line[0] : ''
-      const safe = redactLog(prefix ? line.slice(1) : line)
-      const indent = /^[\t ]*/.exec(prefix ? line.slice(1) : line)[0]
-      return prefix + indent.slice(0, 60) + safe
-    })
+    const lines = patch.split(/\r?\n/).slice(0, 55).map(previewLine)
     cards.unshift({ type: 'diff', path: changedFiles.length === 1 ? changedFiles[0] : 'Workspace diff', lines })
   }
   return cards

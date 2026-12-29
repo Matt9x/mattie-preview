@@ -17,14 +17,19 @@ export function isAttentionContract(value) {
 }
 
 export function updateAttentionContract(contract, patch, now) {
-  const posture = patch.posture ?? contract.posture
+  // Focus owns the effective posture. Explicit choices change its restore target.
+  const overridden = contract.previousPostureBeforeFocus !== undefined
+  const restore = overridden ? patch.posture ?? contract.previousPostureBeforeFocus : undefined
+  const posture = overridden ? contract.posture : patch.posture ?? contract.posture
   const focusNote = patch.focusNote === undefined ? contract.focusNote : normalizeFocusNote(patch.focusNote)
   const autoDeepWorkOnFocus = patch.autoDeepWorkOnFocus ?? contract.autoDeepWorkOnFocus
   const cameraGlideOnIntervention = patch.cameraGlideOnIntervention ?? contract.cameraGlideOnIntervention
-  if (posture === contract.posture && focusNote === contract.focusNote && autoDeepWorkOnFocus === contract.autoDeepWorkOnFocus &&
+  if (restore === contract.previousPostureBeforeFocus && posture === contract.posture &&
+      focusNote === contract.focusNote && autoDeepWorkOnFocus === contract.autoDeepWorkOnFocus &&
       cameraGlideOnIntervention === contract.cameraGlideOnIntervention) return contract
   const updatedAt = Math.max(contract.updatedAt, now)
-  return { ...contract, posture, focusNote, autoDeepWorkOnFocus, cameraGlideOnIntervention, updatedAt,
+  return { ...contract, ...(overridden && { previousPostureBeforeFocus: restore }),
+    posture, focusNote, autoDeepWorkOnFocus, cameraGlideOnIntervention, updatedAt,
     postureEnteredAt: posture === contract.posture ? contract.postureEnteredAt : updatedAt }
 }
 
@@ -32,8 +37,8 @@ export function coupleAttentionContractToFocus(contract, previousFocus, nextFocu
   const before = previousFocus?.phase ?? 'idle'
   const after = nextFocus.phase
   if (after === 'idle' && contract.previousPostureBeforeFocus !== undefined) {
-    const { previousPostureBeforeFocus, ...restored } = updateAttentionContract(contract,
-      { posture: contract.previousPostureBeforeFocus }, now)
+    const { previousPostureBeforeFocus, ...normal } = contract
+    const restored = updateAttentionContract(normal, { posture: previousPostureBeforeFocus }, now)
     return { ...restored, updatedAt: Math.max(restored.updatedAt, now) }
   }
   if (before === 'idle' && after !== 'idle' && contract.autoDeepWorkOnFocus && contract.previousPostureBeforeFocus === undefined) {

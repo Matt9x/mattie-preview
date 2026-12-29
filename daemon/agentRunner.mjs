@@ -215,7 +215,7 @@ export function runProcess({ executable, args = [], cwd, input = '', signal, onL
     signal?.throwIfAborted()
     const env = Object.fromEntries(Object.entries(processEnv).filter(([key]) =>
       !['MATTIE_PLANNER_API_KEY','MATTIE_INGEST_TOKEN'].includes(key.toUpperCase())))
-    const child = spawn(executable, args, { cwd, env: {...env,...extraEnv}, shell: false, windowsHide: true,
+    const child = spawn(executable, args, { cwd, env: withoutProjectionSecrets({...env,...extraEnv}), shell: false, windowsHide: true,
       windowsVerbatimArguments, detached: !windows, stdio: ['pipe','pipe','pipe'] })
     const tail = [], stderrTail = []
     let stdoutBytes = 0
@@ -329,9 +329,13 @@ export function agentApprovalDeclined(message, resolution) {
   return error
 }
 
+function withoutProjectionSecrets(env) {
+  return Object.fromEntries(Object.entries(env).filter(([name]) => !/^MATTIE_VEYRA_PROJECTION_SECRET(?:_FILE)?$/i.test(name)))
+}
+
 export function agentRuntimeEnv(env = process.env) {
   const sensitive = /^(?:MATTIE_(?:PLANNER_API_KEY|INGEST_TOKEN|GITHUB_TOKEN|IMAP_.+|SMTP_.+|INSTABOX_TOKEN)|GH_TOKEN|GITHUB_TOKEN|INSTABOX_API_KEY)$/i
-  return Object.fromEntries(Object.entries(env).filter(([name]) => !sensitive.test(name)))
+  return Object.fromEntries(Object.entries(withoutProjectionSecrets(env)).filter(([name]) => !sensitive.test(name)))
 }
 
 export async function runAgent({ provider, role, prompt, cwd, signal, onLog, attempt, node, env = process.env,

@@ -8,5 +8,6 @@
 .workbench-trigger.compact { position:absolute; top:9px; right:43px; }
 .workbench-trigger.compact.comms-trigger { right:105px; }
 .workbench-trigger.compact.briefing-trigger { right:155px; }
+@media (max-width:960px) { .mattie-hud .workbench-trigger.fleet-trigger { display:none } }
 .mattie-hud .briefing-trigger[aria-expanded=true] { border-color: var(--hud-ink); }
 .workbench-loading { position:fixed; top:55px; right:14px; color:var(--hud-ink); }

@@ -12,6 +12,11 @@ export const statusNames: Record<AgentStatus, string> = {
   NEEDS_APPROVAL: 'Needs approval', COMPLETED: 'Completed',
 }
 
+export function slotStatusName(slot: AgentSlot) {
+  return slot.verificationState === 'ready_unverified' ? 'Pending verification' :
+    slot.veyra?.task.decision ? 'Veyra decision' : slot.readOnly ? slot.taskLabel : statusNames[slot.status]
+}
+
 export function slotNumber(index: number) {
   return String(index + 1).padStart(2, '0')
 }
@@ -44,13 +49,14 @@ export default function SlotStrip({ inspect = false, variant, showOverflow = fal
       const provenance = slotProvenance(slot)
       const populated = !!provenance || slot.status !== 'IDLE'
       const source = slot.sourceLabel?.split(' · ', 1)[0]
-      const sourceTag = source === 'Bridge' ? 'BR' : source === 'T3' ? 'T3' : undefined
+      const sourceTag = source === 'Bridge' ? 'BR' : source === 'T3' ? 'T3' : source === 'Veyra' ? 'VY' : undefined
       const agent = busy && slot.provider !== slot.name ? slot.name + ' · ' + slot.provider : slot.name
-      const label = (provenance ?? agent) + ' · ' + statusNames[slot.status]
+      const label = (provenance ?? agent) + ' · ' + slotStatusName(slot) + (slot.readOnly && !slot.veyra?.task.decision ? ' · Read only' : '')
       return <button key={slot.slotIndex} className="hud-slot" data-status={slot.status} data-busy={busy} data-populated={populated}
         data-breakthrough={!briefingOpen && canSurfaceApproval(slot, focus, now, effectiveContract)}
         type="button" title={label} aria-pressed={slot.slotIndex === active}
         data-source={slot.source} data-source-label={slot.sourceLabel}
+        data-verification={slot.verificationState}
         aria-label={(inspecting ? 'Inspect' : 'Switch to') + ' slot ' + (slot.slotIndex + 1) + ', ' + label}
         onClick={() => {
           const desk = useDeskStore.getState()

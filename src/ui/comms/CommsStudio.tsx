@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore, type MutableRefObject } from 'react'
 import { useDeskStore } from '../../core/deskStore'
 import type { WorkbenchClient } from '../workbenchClient'
 import type { WeChatConnection } from '../wechatTypes'
@@ -12,8 +12,13 @@ import { commsSandbox } from './commsSandbox'
 import { extractMentions } from './commsMentions'
 import type { AgentId, CommsClient, CommsMessage, CommsRoomInput } from './commsTypes'
 import './commsStudio.css'
+const Fleet = lazy(() => import('./Fleet'))
 
 interface Props {
+  fleet: boolean
+  dirty: MutableRefObject<boolean>
+  onOpenComms(): void
+  onOpenFleet(): void
   client: WorkbenchClient
   defaultSnapshot?: boolean
   wechatStatus?: WeChatConnection
@@ -23,12 +28,13 @@ interface Props {
 
 const emptyMessages: CommsMessage[] = []
 
-function Studio({ comms, sandbox, defaultSnapshot, wechatStatus, target, onOpenInbox }: {
+function Studio({ comms, sandbox, defaultSnapshot, wechatStatus, target, onOpenInbox, fleet, dirty, onOpenComms, onOpenFleet }: Pick<Props, 'fleet' | 'dirty' | 'onOpenComms' | 'onOpenFleet'> & {
   comms: CommsClient; sandbox: boolean; defaultSnapshot?: boolean; wechatStatus?: WeChatConnection; target?: Props['target']; onOpenInbox(): void
 }) {
   const view = useSyncExternalStore(comms.subscribe, comms.snapshot)
   const [selectedId, setSelectedId] = useState<string>()
   const [targetMessage, setTargetMessage] = useState<string>()
+  const [planId, setPlanId] = useState<string>()
   const [mobileThread, setMobileThread] = useState(false)
   const [settings, setSettings] = useState<string>()
   const [creating, setCreating] = useState(false)
@@ -65,7 +71,7 @@ function Studio({ comms, sandbox, defaultSnapshot, wechatStatus, target, onOpenI
   }, [target])
 
   useEffect(() => {
-    if (!roomId || !unread || !connected) return
+    if (!roomId || !unread || !connected || fleet) return
     const markRead = () => {
       if (!document.hidden && document.hasFocus() && (mobileThread || !window.matchMedia('(max-width: 640px)').matches)) {
         void comms.markRead(roomId).catch(() => {})
@@ -79,9 +85,10 @@ function Studio({ comms, sandbox, defaultSnapshot, wechatStatus, target, onOpenI
       window.removeEventListener('focus', markRead)
       document.removeEventListener('visibilitychange', markRead)
     }
-  }, [comms, roomId, unread, connected, mobileThread])
+  }, [comms, roomId, unread, connected, mobileThread, fleet])
 
   function selectRoom(id: string) {
+    setPlanId(undefined)
     setTargetMessage(undefined)
     setSelectedId(id)
     setMobileThread(true)
@@ -146,7 +153,14 @@ function Studio({ comms, sandbox, defaultSnapshot, wechatStatus, target, onOpenI
   }
 
   return <div className="comms-studio" data-mobile-thread={mobileThread}>
-    <div className="comms-layout">
+    {fleet ? <Suspense fallback={<p role="status">Opening Fleet…</p>}>
+      <Fleet comms={comms} sandbox={sandbox} room={room} view={view} dirty={dirty}
+        initialPlan={planId} onSelect={selectRoom} onCreate={()=>setCreating(true)}
+        onComms={id => { setTargetMessage(id); setPlanId(id); setMobileThread(true); onOpenComms() }}
+        onSettings={() => setSettings(roomId)} />
+      {room && settings === room.id && <RoomSettingsPopover key={room.id} room={room} onClose={()=>setSettings(undefined)}
+        onSave={input=>comms.updateRoom(room.id, input)} onDelete={async()=>{await comms.deleteRoom(room.id); setSelectedId(undefined)}}/>}
+    </Suspense> : <div className="comms-layout">
       <CommsSidebar rooms={view.rooms} runs={view.activeRoomRuns} selectedId={roomId} disabled={!connected}
         wechatStatus={wechatStatus} onSelect={selectRoom} onCreate={() => { setSettings(undefined); setCreating(true) }}/>
       <section className="comms-thread" aria-label="Chat conversation" ref={main}>
@@ -156,6 +170,7 @@ function Studio({ comms, sandbox, defaultSnapshot, wechatStatus, target, onOpenI
             onSettings={() => setSettings(settings === room.id ? undefined : room.id)}
             onBack={() => { setSettings(undefined); setMobileThread(false) }} onReply={message => setReply(room.id, message)}
             onRelay={relay} onPromote={promote}
+            onFleet={id=>{setPlanId(id); onOpenFleet()}}
             onApproval={(id, decision) => void act(room.id, () => comms.decideApproval(id, decision))}/>
           {settings === room.id && <RoomSettingsPopover key={`settings-${room.id}`} room={room} defaultSnapshot={defaultSnapshot} onClose={() => setSettings(undefined)}
             onSave={input => comms.updateRoom(room.id, input)} onDelete={async () => {
@@ -177,16 +192,18 @@ function Studio({ comms, sandbox, defaultSnapshot, wechatStatus, target, onOpenI
           {view.error && <p>{view.error}</p>}
         </div>}
       </section>
-    </div>
-    {sandbox && <footer className="comms-sandbox"><span>Sandbox</span><span aria-hidden="true">·</span> Connect Local Bridge for live agents</footer>}
-    {creating && <CreateRoomModal onClose={() => setCreating(false)} onCreate={createRoom}/>}
+    </div>}
+    {sandbox && !fleet && <footer className="comms-sandbox"><span>Sandbox</span><span aria-hidden="true">·</span> Connect Local Bridge for live agents</footer>}
+    {creating && <CreateRoomModal workspace={fleet} onClose={() => setCreating(false)} onCreate={createRoom}/>}
   </div>
 }
 
-export default function CommsStudio({ client, defaultSnapshot, wechatStatus, target, onOpenInbox }: Props) {
+export default function CommsStudio({ client, defaultSnapshot, wechatStatus, target, onOpenInbox, fleet, dirty, onOpenComms, onOpenFleet }: Props) {
   const dataSource = useDeskStore(state => state.dataSource)
-  const sandbox = dataSource === 'mock'
+  const bridgeActive = useDeskStore(state => state.activeSources.bridge)
+  const sandbox = dataSource === 'mock' || (fleet && !bridgeActive)
   const comms = useMemo(() => sandbox ? commsSandbox : createLiveComms(client.endpoint), [sandbox, client.endpoint])
   return <Studio key={sandbox ? 'sandbox' : client.endpoint} comms={comms} sandbox={sandbox}
-    defaultSnapshot={defaultSnapshot} wechatStatus={wechatStatus} target={target} onOpenInbox={onOpenInbox}/>
+    defaultSnapshot={defaultSnapshot} wechatStatus={wechatStatus} target={target} onOpenInbox={onOpenInbox}
+    fleet={fleet} dirty={dirty} onOpenComms={onOpenComms} onOpenFleet={onOpenFleet}/>
 }

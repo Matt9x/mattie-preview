@@ -25,7 +25,7 @@ async function until(condition, description) {
   assert.fail('Timed out waiting for '+description)
 }
 
-async function fixture(t, { causalWorkspace = false } = {}) {
+async function fixture(t, { causalWorkspace = false, projectionCapabilities } = {}) {
   const directory = await mkdtemp(path.join(tmpdir(), 'mattie-wechat-bridge-'))
   const dataDir = path.join(directory, 'state')
   const workspace = causalWorkspace ? path.join(directory, 'causal-workspace') : undefined
@@ -53,7 +53,7 @@ async function fixture(t, { causalWorkspace = false } = {}) {
       return { ok:true }
     },
   }
-  const bridge = await startBridge({port:0,dataDir,origins:'https://showcase.example',onJarvisToast:toast=>toasts.push(toast),
+  const bridge = await startBridge({port:0,dataDir,projectionCapabilities,origins:'https://showcase.example',onJarvisToast:toast=>toasts.push(toast),
     ...(workspace && { governanceWorkspaces:{ fixture:workspace } }),
     wechatOptions:{client,now:()=>now}})
   const origin = 'http://127.0.0.1:'+bridge.port
@@ -232,8 +232,11 @@ test('a universal intake approval reaches the paired WeChat owner after it is re
   assert.equal(resolved.whileAway,true)
 })
 
-test('a paired WeChat owner can approve a targeted causal rollback exactly once', {timeout:30_000}, async t => {
-  const f = await fixture(t, { causalWorkspace:true })
+for (const deciding of [false, true]) test(deciding
+  ? 'local projection.decide disables WeChat rollback even before a peer connects'
+  : 'a paired WeChat owner can approve a targeted causal rollback exactly once', {timeout:30_000}, async t => {
+  const f = await fixture(t, { causalWorkspace:true,
+    projectionCapabilities:deciding ? ['projection.decide','projection.read'] : ['projection.read'] })
   const cwd = f.workspace
   await mkdir(cwd)
   const git = (...args) => execFileSync('git', args, { cwd, encoding:'utf8', windowsHide:true }).trim()
@@ -266,6 +269,15 @@ test('a paired WeChat owner can approve a targeted causal rollback exactly once'
   const pending = await f.request('/api/governance/steps/paired-rollback-step/rollback-request', 'POST', {})
   assert.equal(pending.status, 202)
   const { approvalId } = await pending.json()
+  if (deciding) {
+    f.say('status')
+    await until(()=>f.outbound.length>firstMessage,'paired owner response')
+    assert.ok(!f.outbound.slice(firstMessage).some(text => codePattern.test(text)))
+    assert.equal(await readFile(target,'utf8'), 'agent edit\n')
+    assert.ok(!(await f.call('/api/attention/ledger')).events.some(event =>
+      event.approvalId === approvalId && event.type === 'decision_approved'))
+    return
+  }
   const code = await newCode(f, firstMessage)
   assert.match(f.outbound.find(message => message.includes(code)), /Roll back invalidated step\?\nImpact: schema\.txt/)
   assert.equal(await readFile(target,'utf8'), 'agent edit\n')

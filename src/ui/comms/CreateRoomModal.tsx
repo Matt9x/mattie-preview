@@ -3,15 +3,16 @@ import type { AgentId, CommsRoomInput } from './commsTypes'
 import { defaultGitSafety, MemberChoices, WorkspaceField } from './RoomSettingsPopover'
 
 interface Props {
+  workspace?: boolean
   onClose(): void
   onCreate(input: CommsRoomInput): Promise<unknown>
 }
 
-export default function CreateRoomModal({ onClose, onCreate }: Props) {
+export default function CreateRoomModal({ onClose, onCreate, workspace }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
-  const [roomType, setRoomType] = useState<CommsRoomInput['roomType']>('discussion')
+  const [roomType, setRoomType] = useState<CommsRoomInput['roomType']>(workspace ? 'workspace' : 'discussion')
   const [members, setMembers] = useState<AgentId[]>(['claude', 'codex'])
   const [workspaceDir, setWorkspaceDir] = useState('')
   const [busy, setBusy] = useState(false)

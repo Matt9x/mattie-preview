@@ -10,7 +10,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { promisify } from 'node:util'
 import WebSocket from 'ws'
 import { startBridge } from '../../bridge/mattie-bridge.mjs'
-import { prepareWorkspaceGit } from './gitGuard.mjs'
+import { captureWorkspace, fleetReview, prepareWorkspaceGit } from './gitGuard.mjs'
 
 const exec = promisify(execFile)
 const standard = { timeout: 12_000 }
@@ -223,6 +223,24 @@ async function repo(t) {
   return cwd
 }
 
+test('Fleet compares tracked patches and edits to previously untracked files without reading their contents', standard, async t => {
+  const cwd = await repo(t)
+  const workspace = { cwd, root: cwd }
+  await writeFile(path.join(cwd, 'new.txt'), 'Local')
+  const before = await captureWorkspace(workspace)
+  await writeFile(path.join(cwd, 'draft.txt'), 'Revised\n')
+  await writeFile(path.join(cwd, 'new.txt'), 'Private untracked contents')
+  await writeFile(path.join(cwd, '.env.private'), 'Hidden')
+  const after = await captureWorkspace(workspace, undefined, before)
+  const review = fleetReview(before, after, text => text)
+  assert.deepEqual(review.files.map(file => file.path), ['draft.txt', 'new.txt'])
+  assert.ok(review.files[0].lines.includes('-Baseline'))
+  assert.ok(review.files[0].lines.includes('+Revised'))
+  assert.equal(review.files[1].preexisting, true)
+  assert.deepEqual(review.files[1].lines, [])
+  assert.doesNotMatch(JSON.stringify(review), /Private untracked contents|\.env\.private/)
+})
+
 test('Git guard switches a clean primary branch and preserves a dirty primary branch', standard, async t => {
   const clean = await repo(t)
   const dirty = await repo(t)
@@ -289,6 +307,130 @@ test('the workspace launch and installed-hook approvals share one desk lease wit
   const board = (await f.request('/api/workbench')).body
   assert.equal(board.todos.length, 1)
   assert.equal(board.inbox.find(item => item.id === todo.inboxId).status, 'triaged')
+})
+
+test('Fleet rejects overlapping plans before dispatch, gates each assignment and saves one review', { timeout: 25000 }, async t => {
+  const workspaceDir = await temp(t)
+  const dataDir = await temp(t)
+  const prompts = []
+  const f = await fixture(t, { dataDir, commsOptions: { workspaceProvider: 'mock', runner: async ({ prompt, cwd }) => {
+    prompts.push(prompt)
+    const file = prompt.includes('fix layout') ? 'layout.ts' : 'cases.ts'
+    await writeFile(path.join(cwd, file), 'sample')
+    await writeFile(path.join(cwd, '.env.sample'), 'excluded')
+    return { exitCode: 0, verification: 'mock' }
+  } } })
+  const desk = await f.socket()
+  const room = await f.create({ roomType: 'workspace', workspaceDir, members: ['claude', 'codex'] })
+  const endpoint = f.roomPath(room.id)
+  const plan = { workspaceDir, mode: 'parallel', goal: 'Polish search', tasks: [
+    { agent: 'codex', task: 'fix layout', paths: ['layout.ts'] },
+    { agent: 'claude', task: 'add checks', paths: ['cases.ts'] },
+  ] }
+  const dispatch = body => f.request(endpoint + '/fleet', 'POST', body)
+  for (const scope of ['LAYOUT.ts', 'layout.ts/sub', '../secret', 'src/.env.local', '.git/config', 'C:\\work', '/tmp', '*']) {
+    const candidate = structuredClone(plan)
+    candidate.tasks[1].paths = [scope]
+    assert.ok([400, 409].includes((await dispatch(candidate)).status), scope)
+  }
+  assert.equal((await dispatch({ ...plan, workspaceDir: dataDir })).status, 409)
+  assert.equal((await dispatch({ ...plan, tasks: [plan.tasks[0], plan.tasks[0]] })).status, 400)
+  assert.equal((await f.messages(room.id)).length, 0)
+  const started = await dispatch(plan)
+  assert.equal(started.status, 202)
+  assert.equal((await f.request(endpoint + '/stop', 'POST', { runId: 'expired' })).status, 409)
+  assert.equal((await dispatch(plan)).status, 409)
+  const gates = await eventually(() => new Map(desk.frames.filter(frame => frame.slot?.pendingApproval)
+    .map(({ slot }) => [slot.id, slot.pendingApproval.id])), map => map.size === 2)
+  const [active] = (await f.state()).activeRoomRuns
+  assert.equal(active.fleetId, started.body.message.id)
+  assert.equal(active.phase, 'running')
+  assert.equal(active.pendingCount, 2)
+  assert.equal(prompts.length, 0)
+  for (const [slotId, approvalId] of gates) desk.send({ type: 'approve', slotId, approvalId })
+  await f.idle(room.id)
+  assert.equal(prompts.length, 2)
+  assert.equal(prompts.filter(prompt => prompt.includes('fix layout') && !prompt.includes('add checks')).length, 1)
+  assert.equal(prompts.filter(prompt => prompt.includes('add checks') && !prompt.includes('fix layout')).length, 1)
+  const [message] = await f.messages(room.id)
+  assert.deepEqual(message.review.files.map(file => file.path), ['cases.ts', 'layout.ts'])
+  assert.ok(message.review.files.every(file => !file.lines.length))
+  const input = { messageId: message.id, index: 0, version: 0, reviewed: true, note: 'Check the empty state' }
+  assert.equal((await f.request(endpoint + '/review', 'POST', { ...input, note: 'x'.repeat(801) })).status, 400)
+  assert.equal((await f.request(endpoint + '/review', 'POST', input)).status, 200)
+  assert.equal((await f.request(endpoint + '/review', 'POST', input)).status, 409)
+  assert.equal((await f.request(f.roomPath('dm-claude') + '/review', 'POST', input)).status, 404)
+  await f.bridge.close()
+  const reopened = await fixture(t, { dataDir })
+  const [persisted] = await reopened.messages(room.id)
+  assert.equal(persisted.review.version, 1)
+  assert.equal(persisted.review.files[0].reviewed, true)
+  assert.equal(persisted.review.files[0].note, input.note)
+  assert.equal(persisted.review.files[1].reviewed, false)
+})
+
+test('Fleet gates cross-file dependencies, preserves them on reload and rejects forward links', { timeout: 20000 }, async t => {
+  const workspaceDir = await temp(t)
+  const dataDir = await temp(t)
+  const prompts = []
+  const f = await fixture(t, { dataDir, commsOptions: { workspaceProvider: 'mock', runner: async ({ prompt }) => {
+    prompts.push(prompt)
+    return { exitCode: 0, verification: 'mock' }
+  } } })
+  assert.equal((await f.state()).fleetDependencies, true)
+  const desk = await f.socket()
+  const room = await f.create({ roomType: 'workspace', workspaceDir, members: ['codex', 'claude', 'zcode'] })
+  const plan = { workspaceDir, mode: 'auto', goal: 'Search result navigation', tasks: [
+    { agent: 'codex', task: 'Add history', paths: ['src/search.ts'] },
+    { agent: 'claude', task: 'Test navigation', paths: ['tests/search.ts'], after: ['codex'] },
+    { agent: 'zcode', task: 'Document behavior', paths: ['docs/search.md'], after: ['claude'] },
+  ] }
+  const dispatch = tasks => f.request(f.roomPath(room.id) + '/fleet', 'POST', { ...plan, tasks })
+  const cycle = structuredClone(plan.tasks)
+  cycle[0].after = ['zcode']
+  assert.equal((await dispatch(cycle)).status, 400)
+  assert.deepEqual(await f.messages(room.id), [])
+  assert.equal((await dispatch(plan.tasks)).status, 202)
+  const first = await desk.wait(frame => frame.slot?.pendingApproval)
+  assert.deepEqual(agentMessages(await f.messages(room.id)).map(item => item.senderId), ['codex'])
+  assert.equal(prompts.length, 0)
+  const approvalId = first.slot.pendingApproval.id
+  desk.send({ type: 'approve', approvalId })
+  const next = await desk.wait(frame => frame.slot?.pendingApproval && frame.slot.pendingApproval.id !== approvalId)
+  assert.equal(prompts.length, 1)
+  assert.match(prompts[0], /Add history/)
+  assert.doesNotMatch(prompts[0], /Test navigation/)
+  desk.send({ type: 'abort', approvalId: next.slot.pendingApproval.id })
+  await f.idle(room.id)
+  assert.equal(prompts.length, 1)
+  await f.bridge.close()
+  const reopened = await fixture(t, { dataDir })
+  const transcript = await reopened.messages(room.id)
+  assert.deepEqual(transcript[0].fleet.tasks, plan.tasks)
+  assert.deepEqual(agentMessages(transcript).map(item => [item.senderId, item.status]),
+    [['codex', 'done'], ['claude', 'aborted']])
+})
+
+test('Fleet stops a serial plan on a declined turn and leaves later work unstarted', standard, async t => {
+  const workspaceDir = await temp(t)
+  let started = 0
+  const f = await fixture(t, { commsOptions: { workspaceProvider: 'mock', runner: async () => { started++; return { exitCode: 0 } } } })
+  const desk = await f.socket()
+  const room = await f.create({ roomType: 'workspace', workspaceDir, members: ['claude', 'codex'] })
+  const response = await f.request(f.roomPath(room.id) + '/fleet', 'POST', {
+    workspaceDir, mode: 'serial', goal: 'Rename field', tasks: [
+      { agent: 'codex', task: 'Rename field', paths: ['src'] },
+      { agent: 'claude', task: 'Update users', paths: ['src/index.ts'] },
+    ],
+  })
+  assert.equal(response.status, 202)
+  const { slot } = await desk.wait(frame => frame.slot?.pendingApproval)
+  desk.send({ type: 'abort', slotId: slot.id, approvalId: slot.pendingApproval.id })
+  await f.idle(room.id)
+  const transcript = await f.messages(room.id)
+  assert.equal(started, 0)
+  assert.ok(transcript[0].finishedAt)
+  assert.deepEqual(agentMessages(transcript).map(item => [item.senderId, item.status]), [['codex', 'aborted']])
 })
 
 test('explicit workspace mentions can hold separate approved slots in one checkout', standard, async t => {

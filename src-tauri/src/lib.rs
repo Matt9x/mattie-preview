@@ -71,6 +71,11 @@ struct RuntimeStatus {
 }
 
 #[tauri::command]
+fn confirm_projection_desk(window: tauri::WebviewWindow, port: u16, nonce: String) -> bool {
+    window.label() == WINDOW && window.state::<DesktopRuntime>().confirm_desk(port, &nonce)
+}
+
+#[tauri::command]
 async fn get_desktop_runtime_status(app: AppHandle) -> Result<RuntimeStatus, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let runtime = app.state::<DesktopRuntime>();
@@ -159,6 +164,7 @@ pub fn run() {
             set_voice_hotkey,
             set_tray_behavior,
             get_desktop_runtime_status,
+            confirm_projection_desk,
             peripheral::enter_peripheral_mode,
             peripheral::expand_from_peripheral,
             peripheral::toggle_peripheral_strip,

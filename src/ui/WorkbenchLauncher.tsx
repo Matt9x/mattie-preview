@@ -13,10 +13,11 @@ export default function WorkbenchLauncher({ compact = false, onVoiceHost, onVoic
   compact?: boolean; onVoiceHost?(value: HTMLDivElement | null): void; onVoiceCue?(cue: VoiceCue): void
   onOpenChange?(open: boolean): void
 }) {
-  const [open, setOpen] = useState(false)
-  const [tab,setTab] = useState(0)
+  const [open, setOpen] = useState(() => new URLSearchParams(location.search).get('view') === 'fleet')
+  const [tab,setTab] = useState(open ? 5 : 0)
   const inbox = useRef<HTMLButtonElement>(null)
   const comms = useRef<HTMLButtonElement>(null)
+  const fleet = useRef<HTMLButtonElement>(null)
   const briefing = useRef<HTMLButtonElement>(null)
   const briefingSince = useDeskStore(s => s.briefingSince)
   const peripheralMode = useDeskStore(s => s.peripheralMode)
@@ -46,16 +47,16 @@ export default function WorkbenchLauncher({ compact = false, onVoiceHost, onVoic
     reviewDecision(session)
   }
   const close = useCallback(() => {
-    if (dirty.current && !window.confirm('Discard unsaved workflow changes?')) return false
+    if (dirty.current && !window.confirm('Discard unsaved changes?')) return false
     dirty.current=false
     setOpen(false)
     onOpenChange?.(false)
     setCommsTarget(undefined)
-    requestAnimationFrame(() => (trigger.current===4?comms:inbox).current?.focus({preventScroll:true}))
+    requestAnimationFrame(() => (trigger.current===5 && fleet.current?.offsetWidth ? fleet : trigger.current===4?comms:inbox).current?.focus({preventScroll:true}))
     return true
   }, [onOpenChange])
   const selectTab=useCallback((next:number)=>{
-    if(next!==tab && dirty.current && !window.confirm('Discard unsaved workflow changes?'))return false
+    if(next!==tab && dirty.current && !window.confirm('Discard unsaved changes?'))return false
     if(next!==tab)dirty.current=false
     setTab(next)
     return true
@@ -89,11 +90,11 @@ export default function WorkbenchLauncher({ compact = false, onVoiceHost, onVoic
       if (desk.peripheralMode || desk.briefingSince !== null) return
       const key=event.key.toLowerCase()
       if (event.isComposing || event.altKey || event.shiftKey || !(event.ctrlKey || event.metaKey) ||
-          (key!=='k' && key!=='j')) return
-      if (document.querySelector('dialog.connect-setup[open]')) return
+          (key!=='k' && key!=='j' && key!=='i')) return
+      if (document.querySelector('dialog[open]:not(.workbench)')) return
       event.preventDefault(); event.stopImmediatePropagation()
       if (!event.repeat) {
-        const next=key==='j'?4:0
+        const next=key==='i'?5:key==='j'?4:0
         if(open && (next===tab || next===0 && tab<4))close()
         else show(next)
       }
@@ -104,7 +105,7 @@ export default function WorkbenchLauncher({ compact = false, onVoiceHost, onVoic
   const unread=bridgeEnabled?commsUnread:sandboxUnread
   return <>
     <button ref={inbox} className={'workbench-trigger'+(compact?' compact':'')} type="button" aria-haspopup="dialog"
-      aria-label={'Open Inbox and workbench'+(attention?' · '+attention+' pending or active':'')} aria-expanded={open && tab!==4}
+      aria-label={'Open Inbox and workbench'+(attention?' · '+attention+' pending or active':'')} aria-expanded={open && tab<4}
       title="Inbox · Ctrl / ⌘ K" onClick={() => show(0)}>
       <svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true"><path d="M3 12l2.5-7h9L17 12v3.5H3z"/><path d="M3.5 11.5h4l1 2h3l1-2h4"/></svg>
       <span>Inbox</span>{attention>0 && <b className="wb-attention">{attention}</b>}
@@ -114,6 +115,9 @@ export default function WorkbenchLauncher({ compact = false, onVoiceHost, onVoic
       title="Comms · Ctrl / ⌘ J" onClick={()=>show(4)}>
       <span>Comms</span>{unread>0 && <span className="wb-attention" aria-hidden="true"/>}
     </button>
+    {!compact && <button ref={fleet} className="workbench-trigger fleet-trigger" type="button"
+      aria-haspopup="dialog" aria-label="Open Fleet" aria-expanded={open && tab===5} aria-keyshortcuts="Control+i Meta+i"
+      title="Fleet · Ctrl / ⌘ I" onClick={()=>show(5)}>Fleet</button>}
     <button ref={briefing} className={'workbench-trigger briefing-trigger'+(compact?' compact':'')} type="button"
       aria-label="Reunion" aria-describedby={briefingBadge ? 'briefing-unread' : undefined}
       aria-haspopup="dialog" aria-expanded={briefingSince !== null} onClick={() => useDeskStore.getState().openBriefing()}>

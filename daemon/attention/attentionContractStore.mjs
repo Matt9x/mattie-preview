@@ -12,6 +12,7 @@ export async function openAttentionContractStore(directory = defaultDataDir(), n
 
   const change = transform => work.run(async () => {
     const next = transform(contract, now())
+    if (!next) return null
     const changed = next !== contract
     if (changed) {
       await writePlanningJson(file, next)
@@ -22,7 +23,8 @@ export async function openAttentionContractStore(directory = defaultDataDir(), n
 
   return {
     get: () => ({ ...contract }),
-    update: patch => change((previous, at) => updateAttentionContract(previous, patch, at)),
+    update: (patch, current) => change((previous, at) =>
+      current && !current() ? null : updateAttentionContract(previous, patch, at)),
     applyFocus: (before, after) => change((previous, at) => coupleAttentionContractToFocus(previous, before, after, at)),
     settle: work.settle,
   }

@@ -19,6 +19,21 @@ const desk = (slots: readonly AgentSlot[], logicalSessions = slots) => ({
   slots, logicalSessions, contract: deepWork, focus: idleFocus(), now, reunionOpen: false,
 })
 
+test('a fullscreen workspace suspends the desk independently of visibility and peripheral mode', t => {
+  const store = useDeskStore.getState()
+  const loop = () => selectStageFrameLoop(useDeskStore.getState().isStageHibernated)
+  t.after(() => { store.setStageCovered(false); store.setDocumentHidden(false); store.setPeripheralMode(false) })
+  store.setStageCovered(true)
+  store.setDocumentHidden(true)
+  store.setDocumentHidden(false)
+  assert.equal(loop(), 'never')
+  store.setPeripheralMode(true)
+  store.setStageCovered(false)
+  assert.equal(loop(), 'never')
+  store.setPeripheralMode(false)
+  assert.equal(loop(), 'always')
+})
+
 test('hidden and peripheral modes both sleep WebGL while slot assignment and Focus continue', async t => {
   let clock = now
   t.mock.method(Date, 'now', () => clock)

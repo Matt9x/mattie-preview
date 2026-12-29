@@ -5,6 +5,9 @@ import { isAbsolute } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { WebSocket, WebSocketServer } from 'ws'
 import { RequestError, SlotManager, terminal } from './slotManager.mjs'
+import { projectionPath, takeProjectionKey, takeCapabilities, readProjectionJSON } from './veyraProjection.mjs'
+import { DECIDE } from './veyraSchema.mjs'
+import { createVeyraDesk, classifyGate } from './veyraDesk.mjs'
 import { createWeatherService } from '../daemon/environment/weatherService.mjs'
 import { createVoiceService, maxVoiceAudioBytes, supportsVoiceAudio } from '../daemon/voice/voiceService.mjs'
 import { createKnowledgeIndex } from '../daemon/knowledge/knowledgeIndex.mjs'
@@ -117,6 +120,7 @@ function readAttentionContractPatch(body) {
 
 function readLedgerEvent(body) {
   requireValue(object(body) && attentionEventTypes.includes(body.type), 'Invalid attention event.')
+  requireValue(body.actor !== 'veyra-mobile', 'Reserved decision actor.', 403)
   const event = { type: body.type, timestamp: body.timestamp ?? Date.now() }
   requireValue(Number.isSafeInteger(event.timestamp) && event.timestamp >= 0, 'Invalid event timestamp.')
   for (const field of ['id','source','sessionKey','approvalId','summary','projectId','projectLabel','provider','guidance','actor','status','intentStatus']) {
@@ -192,7 +196,11 @@ export async function startBridge({
   idleReleaseMs = Number(process.env.MATTIE_IDLE_RELEASE_MS ?? 90_000),
   dataDir = defaultDataDir(), runner, initializeWorkbench = false, commsOptions = {}, autopilotOptions = {}, ddlCheckIntervalMs, onJarvisToast,
   voiceOptions = {}, environmentOptions = {}, planningOptions = {}, wechatOptions = {}, connectOptions = {}, governanceWorkspaces,
+  desktopInput, projectionCapabilities, remoteClock,
 } = {}) {
+  const capabilities = takeCapabilities(projectionCapabilities)
+  const decisions = capabilities.includes(DECIDE)
+  const projectionKey = takeProjectionKey()
   requireValue(Number.isInteger(port) && port >= 0 && port <= 65535, 'Invalid bridge port.')
   requireValue(Number.isInteger(idleReleaseMs) && idleReleaseMs >= 1 && idleReleaseMs <= 2_147_483_647,
     'MATTIE_IDLE_RELEASE_MS must be a positive timer interval in milliseconds.')
@@ -264,11 +272,20 @@ export async function startBridge({
       redactValue:attentionRedact,
       getSecret:key=>bench?bench.getSecret(key):attentionVault.getSecret(key),
       instaboxRunner:{runAgent:async options=>(await workbench()).instaboxRunner.runAgent(options)},
-    })).catch(error=>{openingComms=undefined;throw error})
+    })).then(instance=>{
+      if (!closing && projection) projection.observe(instance.summary())
+      return instance
+    }).catch(error=>{
+      if (!closing) projection?.observe(null)
+      openingComms=undefined
+      throw error
+    })
     return openingComms
   }
   function broadcastComms(type,payload){
-    if(closing || !commsSubscribers.size)return
+    if(closing)return
+    if(type==='comms_summary')projection?.observe(payload)
+    if(!commsSubscribers.size)return
     const frame=JSON.stringify({type,...payload})
     for(const [socket,countsOnly] of commsSubscribers){
       if(!countsOnly || type==='comms_summary')send(socket,frame)
@@ -340,6 +357,7 @@ export async function startBridge({
   }
   function broadcastAttentionContract({ contract, changed }) {
     if (!changed || closing) return
+    projection?.changed()
     sendAttention({ type: 'attention_contract', contract })
     for (const gate of pending.values()) gate.considerNotice()
   }
@@ -432,17 +450,43 @@ export async function startBridge({
   }
   const sessionKey = lease => 'bridge:' + lease.state.id
   const allLeases = () => [...leases.assigned.filter(Boolean), ...leases.queued.values()]
+  const projection = projectionKey && createVeyraDesk({
+    key: projectionKey, allLeases, paused, configuredPosture: () => {
+      const contract = attentionStore.get()
+      return contract.previousPostureBeforeFocus ?? contract.posture
+    },
+    send, desktopInput, onAuthorized: sendLogicalSessions, capabilities, finish, remoteClock,
+    sensitive: value => attentionRedact(value) !== value || attentionVault.containsSecret(value),
+    inspect(lease) {
+      const wait = pending.get(lease)
+      return { wait, blockedReason: classifyGate(lease,wait,{ decide: decisions, now: Date.now(), closing,
+        assigned: leases.assigned, managed: commsLeases.has(lease.identity) }) }
+    },
+    async updatePosture(posture, current) {
+      const result = await attentionStore.update({posture}, current)
+      if (!result) return
+      broadcastAttentionContract(result)
+      return result.contract
+    },
+  })
   function sendAttention(frame, socket) {
     if (closing || (socket === undefined && !attentionSubscribers.size)) return
     const payload = JSON.stringify(frame)
     for (const recipient of socket ? [socket] : attentionSubscribers) send(recipient, payload)
   }
   function sendLogicalSessions(socket) {
-    if (!socket && !attentionSubscribers.size) return
-    sendAttention({ type:'attention_sessions', logicalSessions:allLeases().map(lease => ({
+    if (closing || (!socket && !attentionSubscribers.size)) return
+    const inventory = allLeases()
+    const logicalSessions = inventory.map(lease => ({
       ...emptySlot(lease.index ?? 0, lease.state.id), ...lease.state,
       slotIndex:lease.index ?? 0, assigned:lease.index !== null, paused:paused.has(lease.state.id),
-    })) }, socket)
+    }))
+    const ordinary = JSON.stringify({ type:'attention_sessions', logicalSessions })
+    for (const client of socket ? [socket] : attentionSubscribers) {
+      if (!projection?.isMain(client)) send(client, ordinary)
+      else sendAttention({ type:'attention_sessions', logicalSessions: logicalSessions.map((value, i) =>
+        ({ ...value, projectionRef: projection.sessionRef(inventory[i]) })) }, client)
+    }
   }
   async function appendLedger(input) {
     const { event, added } = await ledger.append(attentionRedact(input))
@@ -526,6 +570,7 @@ export async function startBridge({
       lastMetadata = metadata
       for (const socket of wss.clients) send(socket, metadata)
     }
+    projection?.changed()
     sendLogicalSessions()
     const deadline = leases.nextExpiry()
     if (Number.isFinite(deadline)) {
@@ -569,27 +614,31 @@ export async function startBridge({
   function finish(lease, approvalId, decision, message, reason, guidance, actor) {
     const wait = pending.get(lease)
     if (!wait || wait.id !== approvalId) return false
+    if (decision === 'approve' && wait.allowProjectionRemote &&
+        (!wait.auditReady() || Date.now() >= lease.state.pendingApproval.expiresAt)) return false
     pending.delete(lease)
+    projection?.invalidate(lease)
     relay?.invalidateApproval(approvalId)
     clearTimeout(wait.timer)
     wait.detach?.()
     const details = lease.state.pendingApproval
     const card = details.decisionCard
     const type = decision === 'approve' ? 'decision_approved' : guidance ? 'decision_adjusted' : 'decision_aborted'
-    const complete = (recordedDecision, notice, why) => {
+    const complete = (recordedDecision, notice, why, recordedGuidance) => {
       delete lease.state.pendingApproval
       delete lease.state.diff
       const next = recordedDecision === 'approve' ? { status: wait.deskOnly ? 'COMPLETED' : 'TOOL_EXEC' } : { status: 'IDLE', progress: 0 }
       paused.delete(lease.state.id)
       update(lease, next, notice, !wait.deskOnly)
-      wait.settle({ decision:recordedDecision, approvalId, reason:why, ...(guidance ? { guidance } : {}) })
+      wait.settle({ decision:recordedDecision, approvalId, reason:why,
+        ...(recordedGuidance ? { guidance:recordedGuidance } : {}) })
     }
     const finished = appendLedger(ledgerEvent(lease, type, {
       approvalId, summary:card.headline, projectLabel:card.projectLabel, status:decision,
       intentStatus:card.intentStatus, contractVersion:card.contractVersion, actor:actor ?? reason ?? 'desk',
       ...(guidance ? { guidance, dispatchedToThread:false } : {}),
     })).then(() => {
-      complete(decision, message, reason)
+      complete(decision, message, reason, guidance)
       return { approvalId, source:'bridge', status:guidance ? 'returned_to_requester' : decision,
         ...(guidance ? { guidance, dispatchedToThread:false } : {}) }
     }, () => {
@@ -656,6 +705,8 @@ export async function startBridge({
         lease.state.intentScope = contract
         const wait = pending.get(lease)
         if (wait) {
+          projection?.invalidate(lease,'stale_revision')
+          wait.evalRevision++
           const details = lease.state.pendingApproval
           details.decisionCard = wait.evaluate(contract, contract.version > 1 ? details.decisionCard.contractVersion : undefined)
           reevaluated.push(details.decisionCard)
@@ -718,7 +769,7 @@ export async function startBridge({
   }
 
   function approval(body, settle, onDisconnect, {onPending,localOnly=false,deskOnly=false,allowRemote=true,persistApproval,
-    causalStepId, decisionOverride}={}) {
+    causalStepId, decisionOverride, allowProjectionRemote=false, callbackOpen, actions=[]}={}) {
     const session = readSession(body)
     const patch = readDetails(body)
     const command = stringField(body, 'command', 2048, true)
@@ -759,7 +810,8 @@ export async function startBridge({
     let remoteOffered = false
     let voiceCued = false
     let deferred = false
-    let auditReady = !persistApproval
+    const persist = persistApproval ?? (allowProjectionRemote ? appendIntakeLedger : null)
+    let auditReady = !persist
     const offerRemote = () => {
       if (!allowRemote || !openingWechat) return
       remoteOffered = true
@@ -820,6 +872,7 @@ export async function startBridge({
       notifyNative?.watcher?.({ ...card, status:'pending' })
     }
     pending.set(lease, { id, timer, localOnly, deskOnly, causalStepId, auditReady:() => auditReady,
+      evalRevision:0, allowRemote, allowProjectionRemote, callbackOpen, actions:Object.freeze(actions),
       evaluate, considerNotice, reevaluated, detach:()=>{
       clearTimeout(noticeTimer)
       detach?.()
@@ -832,9 +885,11 @@ export async function startBridge({
     const audit = ledgerEvent(lease, 'approval_requested', { approvalId:id, summary:details.decisionCard.headline,
       timestamp, projectLabel:details.decisionCard.projectLabel, intentStatus:details.decisionCard.intentStatus,
       contractVersion:details.decisionCard.contractVersion })
-    if (persistApproval) {
-      void persistApproval(audit).then(() => {
+    if (persist) {
+      void persist(audit).then(() => {
+        if (pending.get(lease)?.id !== id) return
         auditReady = true
+        projection?.flush()
         considerNotice()
       }, () => finish(lease, id, 'abort', 'Approval could not be recorded.', 'attention-ledger-unavailable'))
     } else recordLedger(audit)
@@ -850,6 +905,7 @@ export async function startBridge({
 
   function universalEvent(input) {
     const event = readIntakeEvent(attentionRedact(readIntakeEvent(input)))
+    requireValue(event.source !== 'veyra-mobile','Reserved decision actor.',403)
     return intakeWork.run(async () => {
       requireValue(!closing, 'Bridge is closing.', 503)
       const identity = intakeSessionId(event)
@@ -987,7 +1043,7 @@ export async function startBridge({
       const details = approval({ sessionId:proposalId, provider:'Mattie', name:'Causal rollback', projectLabel:'Causal rollback',
         summary:'Review a targeted restore of the recorded files.', command:'Restore recorded files to ' + plan.baseCommit.slice(0, 12),
       }, settle, () => {}, {
-        localOnly:true, deskOnly:true, allowRemote:impact.length <= 150, causalStepId:stepId,
+        localOnly:true, deskOnly:true, allowRemote:!decisions && impact.length <= 150, causalStepId:stepId,
         persistApproval: audit => recorded = appendIntakeLedger(audit),
         decisionOverride:{ headline:'Roll back invalidated step?', rationale:reason, intentReason:reason,
           impact, evidence:'Recorded base · ' + plan.baseCommit.slice(0, 12), intentStatus:'high_risk',
@@ -1095,6 +1151,7 @@ export async function startBridge({
     const controller=new AbortController()
     const execution=AbortSignal.any([signal,controller.signal])
     const lease=leases.claim(session,'THINKING')
+    projection?.bind(lease,runId,turn)
     const managed={lease,controller,signal:execution}
     lease.managed=true
     commsLeases.set(session.sessionId,managed)
@@ -1144,6 +1201,7 @@ export async function startBridge({
     const approvalId = stringField(body, 'approvalId', 128)
     const slotId = stringField(body, 'slotId', 128)
     const rawGuidance = body.type === 'abort' ? stringField(body, 'guidance', 500) : undefined
+    requireValue(body.actor !== 'veyra-mobile','Reserved decision actor.',403)
     const actor = isLocal && stringField(body, 'actor', 128) || 'desk'
     const guidance = rawGuidance && attentionRedact(rawGuidance).replace(/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]+/g, ' ').trim()
     if (rawGuidance) requireValue(isLocal && approvalId && slotId && guidance,
@@ -1317,12 +1375,27 @@ export async function startBridge({
       }
       requireValue(req.method === 'POST' && ['/api/event', '/api/approval/request'].includes(req.url), 'Unknown endpoint.', 404)
       const input = await readBody(req)
+      requireValue(input?.actor !== 'veyra-mobile','Reserved decision actor.',403)
       const body=attentionRedact(input)
       if (res.destroyed) return
       requireValue(!closing, 'Bridge is closing.', 503)
       if (req.url === '/api/event') reply(res,...event(body))
-      else approval(body, value=>reply(res,200,value), cancel=>{res.once('close',cancel);return ()=>res.off('close',cancel)},
-        {allowRemote:commsOrigin(req.headers.origin)})
+      else {
+        // Only a local, still-open HTTP Hook waiter can receive a projection decision.
+        // A normal event, an Intake card or a renderer-supplied policy flag cannot opt in.
+        const callback = req.headers['x-mattie-hook-callback']
+        const native = ['Claude Code','Codex','Antigravity','ZCode'].includes(body?.provider)
+        const dsh = body?.provider === 'DeepSeek Harness'
+        const allowProjectionRemote = Boolean(projection && decisions && req.socket.remoteAddress === host &&
+          req.headers.origin === undefined && !req.headers['sec-fetch-site'] && (native || dsh) &&
+          body.name === body.provider && typeof body.sessionId === 'string' && !body.sessionId.startsWith('mattie-comms:') &&
+          body.slotIndex === undefined && (callback === 'decision' || callback === 'adjustment'))
+        const actions = native && callback === 'adjustment'
+          ? ['approve','abort','abort_with_guidance'] : ['approve','abort']
+        approval(body, value=>reply(res,200,value), cancel=>{res.once('close',cancel);return ()=>res.off('close',cancel)},
+          {allowRemote:commsOrigin(req.headers.origin), allowProjectionRemote, actions,
+            callbackOpen:()=>!res.destroyed && !res.writableEnded})
+      }
     } catch (error) {
       req.resume()
       reply(res,...failure(error))
@@ -1332,6 +1405,10 @@ export async function startBridge({
   // Keep headroom for desks and short-lived event/health requests at saturation.
   server.maxConnections = leases.maxQueued + slots.length + 32
   server.on('upgrade', (req, socket, head) => {
+    if (projection && req.url === projectionPath && !closing) {
+      projection.upgrade(req, socket, head, server.address().port)
+      return
+    }
     if(localHost(req)&&extensionOrigin(req.headers.origin)&&req.url==='/ws'&&!closing&&intake.clients.size<16){
       intake.handleUpgrade(req,socket,head,client=>intake.emit('connection',client));return
     }
@@ -1378,7 +1455,17 @@ export async function startBridge({
           request.method==='PUT' && /^\/api\/memory\//.test(request.path) && data.length<=maxMemoryBytes ||
           request.method==='POST' && request.path==='/api/planning/timetable/import-ics' && data.length<=maxMemoryBytes
         ),'Request exceeds the body limit.',413)
-        if(request.type==='attention.subscribe'){
+        if (request.type === 'desk.remote.decide') {
+          requireValue(projection?.isMain(socket),'Designated desktop only.',403)
+          requireValue(data.length <= maxBodyBytes, 'Invalid remote decision.',413)
+          requireValue(projection.decideRemote(socket,readProjectionJSON(data)), 'Inactive remote offer.',409)
+        } else if (request.type === 'desk.veyra.decide') {
+          requireValue(projection?.isMain(socket), 'Designated desktop only.',403)
+          requireValue(data.length <= maxBodyBytes, 'Invalid decision.',413)
+          requireValue(await projection.decide(socket,readProjectionJSON(data)), 'Invalid decision.',400)
+        } else if(request.type==='desk.display'){
+          requireValue(projection?.display(socket,readProjectionJSON(data)),'Designated desktop only.',403)
+        }else if(request.type==='attention.subscribe'){
           requireValue(commsOrigin(origin),'Local Attention access only.',403)
           if(socket.readyState===WebSocket.OPEN)attentionSubscribers.add(socket)
           sendAttention({ type: 'attention_contract', contract: attentionStore.get() }, socket)
@@ -1445,7 +1532,11 @@ export async function startBridge({
           if (body && typeof request.id==='string') send(socket,JSON.stringify({type:'control.response',id:request.id,status:200,body}))
         }
       } catch (error) {
-        if(request?.type==='comms.request'){
+        if (request?.type === 'desk.veyra.decide') {
+          if (projection?.isMain(socket) && typeof request.requestId === 'string' && /^[\w-]{1,80}$/.test(request.requestId)) {
+            send(socket, JSON.stringify({type:'desk.veyra.decide.receipt',requestId:request.requestId,status:'rejected'}))
+          } else send(socket, JSON.stringify({type:'error',message:'Invalid or unauthorized desktop decision.'}))
+        } else if(request?.type==='comms.request'){
           const [status,body]=failure(error);send(socket,JSON.stringify({type:'comms.response',id:request.id,status,body}))
         }else if(request?.type==='workbench.request'){
           const [status,body]=failure(error);send(socket,JSON.stringify({type:'workbench.response',id:request.id,status,body}))
@@ -1455,6 +1546,7 @@ export async function startBridge({
       }
     })
     const initial = JSON.parse(snapshot())
+    if (projection && defaultOrigins.includes(origin)) initial.deskChallenge = projection.offer(socket)
     if (commsOrigin(origin)) {
       initial.focusAvailable = true
       initial.attentionAvailable = true
@@ -1467,6 +1559,7 @@ export async function startBridge({
     server.once('error', reject)
     server.listen(port, host, () => { server.off('error', reject); resolve() })
   }).catch(error => { attentionLock.close(); throw error })
+  projection?.start()
   const heartbeat = setInterval(() => {
     for (const socket of wss.clients) {
       if (!alive.delete(socket)) socket.terminate()
@@ -1486,6 +1579,7 @@ export async function startBridge({
     close() {
       if (stopped) return stopped
       closing = true
+      projection?.close()
       clearInterval(heartbeat)
       clearInterval(knowledgeTimer)
       clearTimeout(expiryTimer)
@@ -1532,7 +1626,8 @@ export async function startBridge({
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
   try {
-    const bridge = await startBridge({initializeWorkbench:true})
+    const bridge = await startBridge({initializeWorkbench:true,
+      desktopInput: process.argv.includes('--desktop-managed') ? process.stdin : undefined})
     console.log('Workbench ready. Copy the local ingest token from System → Intake & Brain.')
     console.log(`Mattie bridge listening on http://${host}:${bridge.port} · ws://${host}:${bridge.port}/ws`)
     for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => bridge.close().catch(console.error))

@@ -1,4 +1,6 @@
 import { ReconnectingSocket, SocketConfigurationError } from '../../core/adapters/reconnectingSocket'
+import { validPrerequisites, type FleetPlan } from '../../../daemon/comms/fleet.mjs'
+import type { ReviewInput } from './commsTypes'
 import {
   agentIds, type ActiveRoomRun, type CommsCard, type CommsClient, type CommsMessage, type CommsRelayInput,
   type CommsRoom, type CommsRoomInput, type CommsSendInput, type CommsView,
@@ -59,18 +61,39 @@ function isCard(value: unknown): value is CommsCard {
   }
 }
 
+function validFleet(value: Record<string, unknown>) {
+  const { fleet, review } = value
+  const earlier = new Set<string>()
+  return optionalText(value.fleetId) && optionalText(value.fleetRunId) && optionalText(value.reviewError) &&
+    (value.finishedAt === undefined || count(value.finishedAt)) &&
+    (fleet === undefined || object(fleet) && typeof fleet.goal === 'string' &&
+      (fleet.mode === 'parallel' || fleet.mode === 'serial' || fleet.mode === 'auto') && Array.isArray(fleet.tasks) &&
+      fleet.tasks.length >= 1 && fleet.tasks.length <= 4 && fleet.tasks.every(task => {
+        if (!object(task) || typeof task.agent !== 'string' || !supportedAgents.has(task.agent) || earlier.has(task.agent) ||
+          !validPrerequisites(task.after, earlier) || (task.after?.length && fleet.mode !== 'auto')) return false
+        earlier.add(task.agent)
+        return typeof task.task === 'string' && strings(task.paths)
+      })) &&
+    (review === undefined || object(review) && count(review.version) && count(review.omitted) &&
+      optionalText(review.branch) && typeof review.limited === 'boolean' && Array.isArray(review.files) &&
+      review.files.every(file => object(file) && typeof file.path === 'string' && strings(file.lines) &&
+        optionalText(file.note) && typeof file.truncated === 'boolean' && typeof file.preexisting === 'boolean' && typeof file.reviewed === 'boolean'))
+}
+
 function isMessage(value: unknown): value is CommsMessage {
   return object(value) && typeof value.id === 'string' && typeof value.roomId === 'string' &&
     typeof value.senderId === 'string' && typeof value.senderName === 'string' &&
     typeof value.role === 'string' && ['user', 'agent', 'system'].includes(value.role) &&
     typeof value.status === 'string' && ['streaming', 'done', 'aborted', 'error'].includes(value.status) &&
     typeof value.content === 'string' && strings(value.mentions) && count(value.createdAt) &&
-    Number.isFinite(new Date(value.createdAt).getTime()) && optionalText(value.replyToId) &&
+    Number.isFinite(new Date(value.createdAt).getTime()) && optionalText(value.replyToId) && validFleet(value) &&
     (value.cards === undefined || (Array.isArray(value.cards) && value.cards.every(isCard)))
 }
 
 function isRun(value: unknown): value is ActiveRoomRun {
   return object(value) && typeof value.id === 'string' && typeof value.roomId === 'string' &&
+    optionalText(value.fleetId) && (value.pendingCount === undefined || count(value.pendingCount)) &&
+    (value.phase === undefined || value.phase === 'waiting' || value.phase === 'running' || value.phase === 'comparing') &&
     count(value.turn) && count(value.maxTurns) && optionalText(value.branch) &&
     (value.agents === undefined || (strings(value.agents) && value.agents.every(id => supportedAgents.has(id))))
 }
@@ -95,6 +118,8 @@ function applyTranscriptEvent(messages: CommsMessage[], event: TranscriptEvent):
     const index = messages.findIndex(row => row.id === message.id)
     if (index === -1) return [...messages, message].slice(-maxMessages)
     const previous = messages[index]
+    if (previous.finishedAt && !message.finishedAt ||
+        previous.review && previous.review.version > (message.review?.version ?? -1)) return messages
     if (previous.status !== 'streaming' && message.status === 'streaming') return messages
     const content = message.status === 'streaming' && previous.content.startsWith(message.content)
       ? previous.content : message.content
@@ -118,6 +143,7 @@ class LiveCommsClient implements CommsClient {
   private listeners = new Set<() => void>()
   private pending = new Map<string, PendingRequest>()
   private requestId = 0
+  private fleetDependencies = false
   private epoch = 0
   private summarySequence = 0
   private roomChanges: Map<string, CommsRoom | null> | null = null
@@ -166,8 +192,20 @@ class LiveCommsClient implements CommsClient {
 
   async deleteRoom(roomId: string) { await this.request('DELETE', roomPath(roomId)) }
   async send(roomId: string, input: CommsSendInput) { await this.request('POST', roomPath(roomId, '/messages'), input) }
+  async dispatchFleet(room: CommsRoom, plan: FleetPlan) {
+    // An older Bridge would silently drop the prerequisite and launch both turns.
+    if (!this.fleetDependencies && plan.tasks.some(task => task.after?.length)) {
+      throw new Error('Update and reconnect Local Bridge to run plans with explicit dependencies.')
+    }
+    const result = await this.request('POST', roomPath(room.id, '/fleet'), { ...plan, workspaceDir: room.workspaceDir })
+    if (!object(result) || !isMessage(result.message) || !result.message.fleet) throw new Error('Check the room before retrying dispatch.')
+    return result.message.id
+  }
+  async reviewFile(roomId: string, input: ReviewInput) {
+    await this.request('POST', roomPath(roomId, '/review'), input)
+  }
   async relay(roomId: string, input: CommsRelayInput) { await this.request('POST', roomPath(roomId, '/relay'), input) }
-  async stop(roomId: string) { await this.request('POST', roomPath(roomId, '/stop')) }
+  async stop(roomId: string, runId?: string) { await this.request('POST', roomPath(roomId, '/stop'), { runId }) }
   async markRead(roomId: string) { await this.request('POST', roomPath(roomId, '/read')) }
 
   async promoteTodo(messageId: string) {
@@ -196,6 +234,7 @@ class LiveCommsClient implements CommsClient {
 
   private closeRequests() {
     this.epoch++
+    this.fleetDependencies = false
     this.history = null
     this.roomChanges = null
     for (const request of this.pending.values()) {
@@ -235,6 +274,7 @@ class LiveCommsClient implements CommsClient {
         !count(body.totalUnread) || !Array.isArray(body.activeRoomRuns) || !body.activeRoomRuns.every(isRun)) {
         throw new Error('This bridge returned an unsupported Comms snapshot.')
       }
+      this.fleetDependencies = body.fleetDependencies === true
       const rooms = new Map(body.rooms.map(room => [room.id, room]))
       updates.forEach((room, id) => { if (room) rooms.set(id, room); else rooms.delete(id) })
       this.patch({

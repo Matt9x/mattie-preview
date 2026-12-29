@@ -22,6 +22,11 @@ export interface AttentionContext {
 }
 
 function priority(session: Candidate, { now, focus, contract }: AttentionContext) {
+  if (session.readOnly) {
+    const busy = !['IDLE', 'COMPLETED'].includes(session.status)
+    return { score: session.veyra?.task.needsDecision ? 240 : busy ? 125 : 60,
+      reason: session.taskLabel + ' · Read only', urgent: false }
+  }
   const request = session.pendingApproval
   const intent = request?.decisionCard?.intentStatus
   const shielded = shieldsAttention(focus, contract)

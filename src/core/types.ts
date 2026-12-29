@@ -4,6 +4,7 @@ import type { AttentionLedgerQuery, GovernanceEvent, LedgerPage } from './attent
 import type { IntentContract } from './attention/intentContract'
 import type { AttentionContract, AttentionContractPatch } from './attention/attentionContract'
 import type { CausalDeskSnapshot, CausalRollbackReceipt } from './governance/causalDeskState'
+import type { VeyraTask } from '../../bridge/veyraSchema.mjs'
 
 export type LiveSource = 'bridge' | 't3'
 export type DataSourceMode = 'mock' | LiveSource
@@ -64,7 +65,11 @@ export interface AgentSlot {
   diff?: DiffPreview
   commandOutput?: CommandOutput
   pendingApproval?: PendingApproval
-  source?: DataSourceMode
+  source?: DataSourceMode | 'veyra'
+  projectionRef?: string
+  readOnly?: true
+  verificationState?: VeyraTask['verificationState']
+  veyra?: { origin: string; mode: 'demo' | 'live'; task: VeyraTask }
   sourceLabel?: string
   upstreamSlotId?: string
   upstreamApprovalId?: string

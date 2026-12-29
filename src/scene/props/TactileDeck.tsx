@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { RoundedBox, useCursor } from '@react-three/drei'
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import * as THREE from 'three'
-import { useDeskStore, type SlotIndex } from '../../core/deskStore'
+import { takeLocalControl, useDeskStore, type SlotIndex } from '../../core/deskStore'
 import { FOCUS_DETENT_SEC, MAX_FOCUS_SEC, MIN_FOCUS_SEC } from '../../core/focusState'
 import { playKeyPress, playKnobDetent } from '../../audio/synthAudio'
 import { usePropAsset } from '../assets/usePropAsset'
@@ -155,6 +155,7 @@ function DeckKey({ spec, model, intervention }: { spec: typeof keys[number]; mod
     onPointerDown: (e: ThreeEvent<PointerEvent>) => {
       e.stopPropagation()
       if (e.button !== 0) return
+      takeLocalControl(true)
       if (spec.label === 'APPROVE') {
         const state = useDeskStore.getState()
         pressedApproval.current = state.slots[state.activeSlotIndex].pendingApproval?.id
