@@ -18,6 +18,7 @@ const tabs = [
   { id:1, text:'Runs', label:'Runs & Pipeline' },
   { id:3, text:'Studio', label:'Studio' },
   { id:4, text:'Comms', label:'Comms' },
+  { id:5, text:'Fleet', label:'Fleet' },
   { id:2, text:'System', label:'System' },
 ]
 export default function WorkbenchDrawer({client,close,dirty,tab,selectTab,commsTarget,onVoiceHost}:{
@@ -41,6 +42,12 @@ export default function WorkbenchDrawer({client,close,dirty,tab,selectTab,commsT
   const dialog=useRef<HTMLDialogElement>(null)
   const tablist=useRef<HTMLDivElement>(null)
   useEffect(()=>{
+    if(tab!==5)return
+    const { setStageCovered }=useDeskStore.getState()
+    setStageCovered(true)
+    return ()=>setStageCovered(false)
+  },[tab])
+  useEffect(()=>{
     client.setReadingSettings(tab===2)
     if(tab===2)void client.refresh()
     return ()=>client.setReadingSettings(false)
@@ -48,6 +55,7 @@ export default function WorkbenchDrawer({client,close,dirty,tab,selectTab,commsT
   useEffect(()=>{
     const element=dialog.current
     element?.showModal()
+    tablist.current?.querySelector<HTMLButtonElement>('[aria-selected=true]')?.focus({preventScroll:true})
     return ()=>{element?.close()}
   },[])
   useEffect(()=>{
@@ -79,11 +87,11 @@ export default function WorkbenchDrawer({client,close,dirty,tab,selectTab,commsT
   const connected=view.status==='connected'
   const sandbox=!bridgeEnabled
   const wide=tab>=3
-  const preview=tab===3 && sandbox || source==='mock' && (tab===4 || tab===2 && !view.board)
+  const preview=(tab===3 || tab===5) && sandbox || source==='mock' && (tab===4 || tab===2 && !view.board)
   const connection=preview?'Sandbox':connected?'Local Bridge':view.status==='error'?'Bridge unavailable':bridgeEnabled?'Connecting':'Standby'
   const decisions=tab===0 ? sessions.filter(session=>session.status==='NEEDS_APPROVAL' && session.pendingApproval) : []
-  return createPortal(<dialog ref={dialog} className={'workbench'+(wide?' wb-wide':'')+(tab===4?' wb-comms':'')}
-    data-studio-open={wide?'wide':'drawer'} aria-label={tab===4?'Comms':tab===3?'Workflow Studio':'Workbench'}
+  return createPortal(<dialog ref={dialog} className={'workbench'+(wide?' wb-wide':'')+(tab===4?' wb-comms':tab===5?' wb-fleet':'')}
+    data-studio-open={wide?'wide':'drawer'} aria-label={tab===5?'Fleet':tab===4?'Comms':tab===3?'Workflow Studio':'Workbench'}
     onCancel={e=>{e.preventDefault();if(tab===3 && document.activeElement?.matches('input, textarea, select, [contenteditable=true]')){(document.activeElement as HTMLElement).blur();return}close()}} onClick={e=>{
       if(e.target!==e.currentTarget)return
       const bounds=e.currentTarget.getBoundingClientRect()
@@ -121,8 +129,9 @@ export default function WorkbenchDrawer({client,close,dirty,tab,selectTab,commsT
         </div>)}
       </section>}
       {view.error && (tab<3 || tab===3 && !sandbox) && <div className="wb-error" role="alert">{view.error}{connected && <button onClick={()=>void client.refresh()}>Refresh</button>}</div>}
-      {tab===4 ? <Suspense fallback={<p className="wb-muted">Opening Comms…</p>}>
+      {tab===4 || tab===5 ? <Suspense fallback={<p className="wb-muted">Opening workspace…</p>}>
         <CommsStudio client={client} defaultSnapshot={sandbox ? undefined : view.board?.settings.instaboxAutoSnapshot}
+          fleet={tab===5} dirty={dirty} onOpenComms={()=>selectTab(4)} onOpenFleet={()=>selectTab(5)}
           wechatStatus={bridgeEnabled ? view.wechatStatus?.status : undefined}
           onOpenInbox={()=>selectTab(0)} target={commsTarget}/>
       </Suspense> : tab===3 ? <Suspense fallback={<p className="wb-muted">Opening studio…</p>}>

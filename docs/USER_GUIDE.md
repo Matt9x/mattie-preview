@@ -29,6 +29,32 @@ Choose **+ New** to start from a trigger, or **Duplicate** to adapt an existing 
 
 A valid graph has one trigger and a connected path to every node. Conditions use one of the three presets. Every cycle must consume a **Retry** output with a budget of **1–10**: cycling through **Exhausted** cannot replenish the budget. An unconnected success branch finishes the run; an unconnected failure or exhausted branch fails it. Select a run for its recorded graph, current node, retry counters and logs. The built-in workflow can be reset or duplicated. Active runs protect their workflow from deletion; deleting a custom workflow returns its pending todos to the built-in pipeline.
 
+## Fleet
+
+Choose **Fleet** in the workbench or press **Ctrl+I** (**Cmd+I** on macOS). On the web, open `/?view=fleet` to start without loading the 3D scene. Close the workbench to return to the desk.
+
+**Try it offline.** Choose **Auto** in the sample plan. Under Claude Code, check **@codex** in the **Wait for** row. Choose **Run simulation**. Codex gets the first request. Once you approve it and the turn completes, Claude Code gets a separate request to test the change. To see independent work continue, add a third agent with a separate path and no prerequisites. The browser sandbox simulates changes and forgets its history on reload.
+
+**Use a local project.** Start the Local Bridge, connect, and choose a workspace. In **Settings**, choose an existing directory, local execution and **Mode A**. Review Git safety before launching. For the default room, set its directory first. For a mock Bridge test use a disposable directory and set `MATTIE_COMMS_WORKSPACE_PROVIDER=mock`. The normal approval and Git preparation steps still apply. Real CLI providers may send project data to their services and incur usage charges.
+
+Give the team a shared goal, then assign one to four distinct CLI members a task and one to eight project-relative files or folders each. Put one path on each line. Use **Move up** to change the order in Auto or Sequential mode. Review the proposed scopes before requesting approval.
+
+| Schedule | What happens |
+| --- | --- |
+| Parallel | All assignments can start together. Matching or nested paths block dispatch. |
+| Auto | A turn starts after all selected prerequisites and earlier turns with overlapping paths succeed. Failed, declined or skipped prerequisites block dependents. Independent turns can continue. |
+| Sequential | Each turn waits for its predecessor. The first unsuccessful turn stops the queue. |
+
+**Set dependencies.** In Auto, select one or more earlier assignments under **Wait for**. Only earlier assignments are eligible, so a plan cannot contain a cycle. A checked, locked **shared path** means the planner detected an overlap. It compares path segments case-insensitively, including parent folders, without resolving aliases. Reassigning a turn keeps its links. To move a turn ahead of a selected prerequisite, clear that selection first. Switching out of Auto asks before clearing manual links. If the Local Bridge predates manual dependencies, update and reconnect it before dispatching a linked plan.
+
+**Follow a run.** Choose a row in **Run queue** to locate its turn. This leaves approvals untouched. A waiting turn lists the prerequisites still outstanding. A blocked turn names the upstream agent that failed or stopped. If another workspace needs input, **Review pending** jumps to its plan. **Stop run** cancels remaining work and leaves existing edits intact. After a partial run, **Draft unfinished turns** keeps links between the remaining tasks and drops completed prerequisites. Inspect the checkout before retrying.
+
+Agents share a checkout. Paths guide the CLI and do not sandbox it. A successful turn only tells Fleet that execution completed. Check the actual output and tests separately.
+
+**Change review** compares the workspace before the first approved turn and after the batch. An assignment label identifies the planned scope. A parallel agent, external editor or background tool could have made the edit. **Outside plan** flags observed paths outside every assignment. Git previews can include pre-existing changes and are redacted and size-limited. Mattie records metadata for untracked files and non-Git workspaces without copying their text. Ignored files, private paths, metadata-preserving edits and changes past capture limits may be absent. Verify the checkout before accepting changes.
+
+**Mark reviewed** and notes refer to the recorded preview. They do not stage, merge or approve code. The Bridge saves them in the room history. Add a note and choose **Draft follow-up** to prepare a single-file task for separate approval. **Recent plans** uses the latest 200 messages in the selected room. Use **Open chat** for the conversation or **Review in Fleet** on the plan message to return. A stale review update is rejected. Reopen the file before retrying.
+
 ## Comms (Phase 5)
 
 Open **Comms** with **Ctrl+J** or **Cmd+J**. In Showcase Mode the interactive sandbox includes direct chats, group rooms and simulated approvals. With **Local Bridge** selected, chat history and room settings persist separately in `~/.mattie/comms.json` (or `MATTIE_DATA_DIR`).

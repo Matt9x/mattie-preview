@@ -12,6 +12,8 @@ import {
 import { displayedFocusPhase, idleFocus, reduceFocus, refreshFocusRemaining, type AmbientLayer, type AmbientMix,
   type FocusAdjustOptions, type FocusCommand, type FocusStartOptions, type FocusState } from './focusState'
 import { computeSolarPosition, solarToStudioPreset, type PreviewWeather, type SolarPosition, type StudioSolarPreset, type StudioWeather } from '../scene/lighting/solarMath'
+import { decisionTarget, sameTarget, type ProjectionAdapter } from './adapters/veyraAdapter'
+import type { VeyraAction, VeyraTarget, VeyraOutcome } from '../../bridge/veyraSchema.mjs'
 import type { ActiveSources, AdjustmentResult, AgentSlot, AgentStatus, CameraFocus, ConnectionSettings, ConnectionStatus, DataSourceMode, DeskAdapter, DeskEvent, InspectorMode, LightingPreset, LiveSource, LogEntry, SlotIndex, SourceConnections } from './types'
 import { useShowcasePresentation } from './adapters/showcasePresentation'
 import { peripheralPostures, resolvePeripheralState, type PeripheralState } from '../peripheral/peripheralState'
@@ -24,6 +26,19 @@ export type { PreviewWeather, StudioWeather } from '../scene/lighting/solarMath'
 export type { LogicalSession } from './attention/attentionScheduler'
 export { shieldsAttention } from './attention/attentionStatus'
 
+import type { RemoteOffer, RemotePoint, ViewportInput } from '../../bridge/veyraSchema.mjs'
+
+export interface RemoteView {
+  state: 'pending' | 'active'
+  sessionId: string
+  deviceLabel: string
+  verificationCode: string
+  deadline: number
+  baseline?: CameraFocus
+  cursor?: RemotePoint
+  appliedSeq: number
+  accepting: boolean
+}
 export type VoiceState = 'idle' | 'listening' | 'thinking' | 'speaking'
 export type OledMode = 'HOLD' | 'VOICE' | 'CODING' | 'TOOL_EXEC' | 'THINKING' | 'FOCUS' | 'BREAK' | 'DDL_COUNTDOWN' | 'PATROL' | 'IDLE'
 
@@ -51,6 +66,10 @@ interface DeskState extends ConnectionSettings, OledActivity {
   reconnectTarget: LiveSource | 'all'
   compactMode: boolean
   documentHidden: boolean
+  stageCovered: boolean
+  remoteView: RemoteView | null
+  localInteraction: boolean
+  workbenchOpen: boolean
   peripheralMode: boolean
   peripheralShowcasePosture?: AttentionPosture
   isStageHibernated: boolean
@@ -62,6 +81,7 @@ interface DeskState extends ConnectionSettings, OledActivity {
   reconnect(settings?: Partial<ConnectionSettings>, source?: LiveSource): void
   setCompactMode(enabled: boolean): void
   setDocumentHidden(hidden: boolean): void
+  setStageCovered(covered: boolean): void
   setPeripheralMode(enabled: boolean): void
   setAlwaysOnTop(enabled: boolean): void
   setNotificationsEnabled(enabled: boolean): void
@@ -286,6 +306,7 @@ function remember<T>(map: Map<string, T>, key: string, value: T) {
 }
 
 function withLocalAttention(slot: AgentSlot, state: DeskState, previous: AgentSlot | undefined, now: number, updatedCard?: DecisionCard) {
+  if (slot.source === 'veyra') return slot
   const key = attentionKey(slot, state.dataSource)
   const recorded = state.intentContracts.get(key)
   const contract = recorded && recorded.version >= (slot.intentContract?.version ?? 0) ? recorded : slot.intentContract
@@ -348,7 +369,8 @@ function projectSessions(state: DeskState, candidates: AgentSlot[], sessionLogs:
   const activeId = state.slots[state.activeSlotIndex].id
   return {
     slots, logicalSessions: sessions, pins, physicalAssignment: assignment, logs, sessionLogs,
-    activeSlotIndex: positions.get(activeId) ?? state.activeSlotIndex,
+    // Remote navigation selects a physical position, even during a lease reorder.
+    activeSlotIndex: state.remoteView?.state === 'active' ? state.activeSlotIndex : positions.get(activeId) ?? state.activeSlotIndex,
   }
 }
 
@@ -372,6 +394,10 @@ export const useDeskStore = create<DeskState>((set, get) => ({
   t3Token: '',
   compactMode: false,
   documentHidden: initiallyHidden,
+  stageCovered: false,
+  remoteView: null,
+  localInteraction: false,
+  workbenchOpen: false,
   peripheralMode: false,
   isStageHibernated: initiallyHidden,
   alwaysOnTop: false,
@@ -395,11 +421,14 @@ export const useDeskStore = create<DeskState>((set, get) => ({
     }),
   })),
   setCompactMode: compactMode => set({ compactMode }),
+  setStageCovered: stageCovered => set(state => state.stageCovered === stageCovered ? state : {
+    stageCovered, isStageHibernated: stageCovered || state.documentHidden || state.peripheralMode,
+  }),
   setDocumentHidden: documentHidden => set(state => state.documentHidden === documentHidden ? state : {
-    documentHidden, isStageHibernated: documentHidden || state.peripheralMode,
+    documentHidden, isStageHibernated: documentHidden || state.peripheralMode || state.stageCovered,
   }),
   setPeripheralMode: peripheralMode => set(state => state.peripheralMode === peripheralMode ? state : {
-    peripheralMode, isStageHibernated: peripheralMode || state.documentHidden,
+    peripheralMode, isStageHibernated: peripheralMode || state.documentHidden || state.stageCovered,
     ...(!peripheralMode && { peripheralShowcasePosture: undefined }),
   }),
   setAlwaysOnTop: alwaysOnTop => set({ alwaysOnTop }),
@@ -416,6 +445,7 @@ export const useDeskStore = create<DeskState>((set, get) => ({
   armedApprovalId: null,
   reviewedDecision: null,
   armDeskApproval: approvalId => {
+    endRemoteView()
     const slot = get().slots.find(item => item.pendingApproval?.id === approvalId)
     if (!slot) return false
     set({ activeSlotIndex: slot.slotIndex, armedApprovalId: approvalId, cameraFocus: 'deck' })
@@ -589,8 +619,11 @@ export const useDeskStore = create<DeskState>((set, get) => ({
     if (!Number.isFinite(level)) return
     set(state => ({ ambientMix: { ...state.ambientMix, [layer]: Math.max(0, Math.min(1, level)) } }))
   },
-  setActiveSlot: activeSlotIndex => set(state => ({ activeSlotIndex,
-    ...(state.activeSlotIndex !== activeSlotIndex && { reviewedDecision: null, inspectedCausalStepId: undefined }) })),
+  setActiveSlot: activeSlotIndex => {
+    endRemoteView()
+    set(state => ({ activeSlotIndex,
+      ...(state.activeSlotIndex !== activeSlotIndex && { reviewedDecision: null, inspectedCausalStepId: undefined }) }))
+  },
   setLightingPreset: lightingPreset => set(state => ({
     lightingPreset,
     sunElevation: lightingPreset === 'live' ? state.solarPreset.daylight : elevations[lightingPreset],
@@ -616,8 +649,11 @@ export const useDeskStore = create<DeskState>((set, get) => ({
   setVoiceAudio: (voiceAudioLevel, bands = idleBands) => set({ voiceAudioLevel, voiceAudioBands: bands }),
   setOledActivity: activity => set({ ...activity, oledNow: Date.now() }),
   setInspectorMode: inspectorMode => set({ inspectorMode }),
-  setCameraFocus: cameraFocus => set({ cameraFocus, ...(cameraFocus !== 'deck' && { armedApprovalId: null }),
-    ...(cameraFocus === 'overview' && { inspectedCausalStepId: undefined }) }),
+  setCameraFocus: cameraFocus => {
+    endRemoteView(false)
+    set({ cameraFocus, ...(cameraFocus !== 'deck' && { armedApprovalId: null }),
+      ...(cameraFocus === 'overview' && { inspectedCausalStepId: undefined }) })
+  },
   toggleAudio: () => set(state => ({ audioMuted: !state.audioMuted })),
   runDemo: () => connected?.runDemo?.(),
   toggleDemo: () => get().demoRunning ? connected?.stopDemo?.() : connected?.runDemo?.(),
@@ -656,6 +692,7 @@ export const useDeskStore = create<DeskState>((set, get) => ({
     const slot = expectedSessionId === undefined ? state.slots[index] :
       state.logicalSessions.find(session => session.id === expectedSessionId)
     if (!slot || !occupied(slot)) throw new Error('The selected session is unavailable.')
+    if (slot.readOnly) throw new Error('This session is read only.')
     const key = attentionKey(slot, state.dataSource)
     const adapter = connected?.adapter
     if (state.dataSource !== 'mock' && selectBridgeEndpoint(state) && adapter?.putAttentionContract) {
@@ -668,8 +705,11 @@ export const useDeskStore = create<DeskState>((set, get) => ({
     installContract(amendLocalContract(key, slot.intentContract, scope, Date.now()))
   },
   setIntentScope: (index, scope) => { void get().amendIntentContract(index, scope).catch(() => {}) },
-  pause: slotId => { connected?.adapter.pause(slotId) },
+  pause: slotId => {
+    if (!get().logicalSessions.some(slot => slot.id === slotId && slot.readOnly)) connected?.adapter.pause(slotId)
+  },
   abort: slotId => {
+    if (get().logicalSessions.some(slot => slot.id === slotId && slot.readOnly)) return
     for (const handler of commandHandlers) if (handler.abort?.(slotId)) return
     const state = get()
     const slot = state.logicalSessions.find(item => item.id === slotId)
@@ -683,6 +723,67 @@ export const useDeskStore = create<DeskState>((set, get) => ({
     }, () => {})
   },
 }))
+
+export function stageVisible(desk: DeskState) {
+  return !desk.isStageHibernated && !desk.documentHidden && !desk.stageCovered &&
+    !desk.peripheralMode && !desk.workbenchOpen && !desk.compactMode
+}
+
+export function canUseViewport(desk: DeskState) {
+  return stageVisible(desk) && desk.dataSource !== 'mock' && desk.activeSources.bridge && !desk.localInteraction &&
+    !desk.armedApprovalId && !desk.reviewingRollbackApprovalId && !desk.reviewedDecision &&
+    !desk.inspectedCausalStepId && desk.briefingSince === null
+}
+
+// Only viewport fields change. Never call the local inspection / approval setters here.
+export function endRemoteView(restore = true) {
+  const view = useDeskStore.getState().remoteView
+  if (!view) return false
+  useDeskStore.setState({ remoteView:null, ...(restore && view.baseline && {cameraFocus:view.baseline}) })
+  return true
+}
+
+export function takeLocalControl(active: boolean) {
+  if (active) endRemoteView()
+  if (useDeskStore.getState().localInteraction !== active) useDeskStore.setState({localInteraction:active})
+}
+
+export function receiveRemoteOffer(frame: RemoteOffer, now = performance.now()) {
+  const desk = useDeskStore.getState()
+  const prior = desk.remoteView
+  if (!canUseViewport(desk)) return false
+  if (prior && (frame.sessionId !== prior.sessionId || now >= prior.deadline)) return false
+  if (prior?.state === 'active' || (prior && frame.state === 'pending')) return true
+  if (frame.state === 'active' && !prior?.accepting) return false
+  useDeskStore.setState({remoteView:{
+    state:frame.state, sessionId:frame.sessionId, verificationCode:frame.verificationCode,
+    deviceLabel:frame.deviceLabel, appliedSeq:0, accepting:false, deadline:now+frame.remainingSeconds*1000,
+    ...(frame.state === 'active' && {baseline:desk.cameraFocus,cursor:{x:500,y:500}}),
+  }})
+  return true
+}
+
+export function applyRemoteViewport(frame: ViewportInput, now = performance.now()) {
+  const state = useDeskStore.getState()
+  const view = state.remoteView
+  if (!view || view.state !== 'active' || view.sessionId !== frame.sessionId || frame.seq <= view.appliedSeq) return
+  if (!canUseViewport(state) || now >= view.deadline) { endRemoteView(); return }
+  useDeskStore.setState({
+    remoteView:{...view, appliedSeq:frame.seq, ...('cursor' in frame && {cursor:frame.cursor})},
+    ...('activeSlotIndex' in frame && {activeSlotIndex:frame.activeSlotIndex}),
+    ...('cameraFocus' in frame && {cameraFocus:frame.cameraFocus}),
+  })
+}
+
+// Never substitute the slot under the pointer for the decision reviewed by the user.
+export function decideVeyra(target: VeyraTarget, action: VeyraAction): Promise<VeyraOutcome> {
+  const state = useDeskStore.getState()
+  const slot = state.slots[state.activeSlotIndex]
+  if (!sameTarget(target, decisionTarget(slot))) return Promise.resolve('stale')
+  if (!slot.veyra?.task.decision?.allowedActions.includes(action)) return Promise.resolve('forbidden')
+  const desk: ProjectionAdapter | undefined = connected?.adapter
+  return desk?.decideVeyra?.(target, action) ?? Promise.resolve('unavailable')
+}
 
 function openMockRollback(state: DeskState, step: ExecutionStep): CausalRollbackReceipt {
   const slot = state.slots.find(item => attentionKey(item, state.dataSource) === step.sessionKey)
@@ -887,7 +988,8 @@ function restoreOutbox() {
 
 function slotEvent(state: DeskState, slot: AgentSlot, type: GovernanceEvent['type'], timestamp = Date.now()): GovernanceEvent {
   return {
-    type, timestamp, source: slot.source ?? state.dataSource, actor: 'desk', sessionKey: attentionKey(slot, state.dataSource),
+    type, timestamp, source: slot.source === 'veyra' ? undefined : slot.source ?? state.dataSource,
+    actor: 'desk', sessionKey: attentionKey(slot, state.dataSource),
     projectId: slot.id, projectLabel: slot.name, provider: slot.provider, summary: slot.pendingApproval?.summary || slot.lastLog,
     approvalId: slot.upstreamApprovalId ?? slot.pendingApproval?.id,
     whileAway: state.attentionContract.posture === 'away' || state.briefingAwaySince !== null,
@@ -980,7 +1082,7 @@ function persistBriefingChanges(state: DeskState, attentionLedger: AttentionEven
     const source = slot?.source ?? state.dataSource
     const type = event.status === 'deferred_by_focus' ? 'shield_deferred' : event.status === 'completed' ? 'task_completed' :
       event.status === 'needs_decision' ? 'approval_requested' : null
-    if (!type || (slot && source === 'bridge')) continue
+    if (!type || source === 'veyra' || (slot && source === 'bridge')) continue
     const item: GovernanceEvent = {
       ...(slot && slotEvent(state, slot, type, event.timestamp)),
       id: event.id, type, timestamp: event.timestamp, projectId: event.projectId, projectLabel: event.projectLabel,
@@ -1077,7 +1179,7 @@ export function applyDeskEvent(event: DeskEvent) {
       })
       const contract = selectEffectiveAttentionContract(state)
       const bridgeOwnsLedger = state.attentionContractFromBridge
-      const observed = bridgeOwnsLedger ? view.logicalSessions.filter(slot => slot.source !== 'bridge') : view.logicalSessions
+      const observed = view.logicalSessions.filter(slot => !slot.readOnly && (!bridgeOwnsLedger || slot.source !== 'bridge'))
       let next = recordSlotAttention(remapped ? ledger : state.attentionLedger, state.logicalSessions, observed,
         state.focus, state.briefingAwaySince, now, contract)
       if (bridgeOwnsLedger && state.briefingAwaySince !== null && contract.posture !== 'away') {
@@ -1142,6 +1244,7 @@ export function applyDeskEvent(event: DeskEvent) {
 }
 
 export function resetDeskSession() {
+  endRemoteView()
   mockRollbackSlot = undefined
   useDeskStore.setState({
     queuedCount: 0, activeProviders: [], ...briefingLedgerPatch([]), briefingSince: null, briefingDeferredSince: null,

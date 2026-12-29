@@ -2,10 +2,10 @@ import { useEffect, useRef } from 'react'
 import { useDeskStore } from '../core/deskStore'
 import { AgentIcon } from './icons/AgentIcon'
 import { reviewDecision } from './reviewDecision'
-import { slotNumber, statusNames } from './SlotStrip'
+import { slotNumber, slotStatusName } from './SlotStrip'
 import './logicalSessionsPopover.css'
 
-const sources = { bridge: 'BR', t3: 'T3', mock: 'DEMO' } as const
+const sources = { bridge: 'BR', t3: 'T3', mock: 'DEMO', veyra: 'VY' } as const
 
 export default function LogicalSessionsPopover({ id, onClose }: { id: string; onClose(returnFocus?: boolean): void }) {
   const sessions = useDeskStore(s => s.logicalSessions)
@@ -34,7 +34,7 @@ export default function LogicalSessionsPopover({ id, onClose }: { id: string; on
           <div className="logical-session-icon"><AgentIcon title={session.provider} provider={session.provider} size={16} variant="inline" /></div>
           <div className="logical-session-info">
             <div className="logical-session-name"><strong title={session.name}>{session.name}</strong><span>{provenance}</span></div>
-            <span className="logical-session-state">{statusNames[session.status]} · {physical}</span>
+            <span className="logical-session-state">{slotStatusName(session)} · {physical}</span>
             <span className="logical-session-score" data-score={session.attentionScore} title={session.attentionReason}>
               <b aria-label={'Attention score ' + Math.round(session.attentionScore)}>{Math.round(session.attentionScore)}</b> {session.attentionReason}
             </span>

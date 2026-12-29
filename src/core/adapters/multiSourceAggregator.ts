@@ -1,4 +1,6 @@
 import { emptySlot } from '../deskStore'
+import { projectVeyra, type ProjectionAdapter } from './veyraAdapter'
+import type { VeyraAction, VeyraTarget, VeyraOutcome } from '../../../bridge/veyraSchema.mjs'
 import type { IntentScope } from '../attention/decisionEngine'
 import type { AttentionLedgerQuery, GovernanceEvent } from '../attention/attentionLedger'
 import type { AttentionContractPatch } from '../attention/attentionContract'
@@ -13,6 +15,7 @@ const idle = { status: 'idle' as const, error: null }
 
 type LeaseSummary = { queuedCount: number; activeProviders: string[] }
 export interface SourceAdapterSink {
+  projection?(snapshot: unknown, capabilities?: string[]): void
   event(event: DeskEvent): void
   focus(state: FocusState): void
   leases(summary: LeaseSummary): void
@@ -21,7 +24,7 @@ export interface SourceAdapterSink {
 export type SourceAdapterFactory = (source: LiveSource, settings: ConnectionSettings, sink: SourceAdapterSink) => DeskAdapter
 
 interface Channel {
-  adapter?: DeskAdapter
+  adapter?: ProjectionAdapter
   settings: ConnectionSettings
   status: ConnectionStatus
   error: string | null
@@ -39,6 +42,7 @@ export class MultiSourceAggregator implements DeskAdapter {
   private channels = new Map<LiveSource, Channel>()
   private slots = new Map<string, Assignment>()
   private approvals = new Map<string, Assignment>()
+  private mirrors: AgentSlot[] = []
   private combined = false
   private active = false
   private logId = 0
@@ -72,6 +76,10 @@ export class MultiSourceAggregator implements DeskAdapter {
     this.slots.clear()
     this.approvals.clear()
     this.combined = false
+  }
+
+  decideVeyra(target: VeyraTarget, action: VeyraAction): Promise<VeyraOutcome> {
+    return this.channels.get('bridge')?.adapter?.decideVeyra?.(target,action) ?? Promise.resolve('unavailable')
   }
 
   approve(id: string) {
@@ -173,6 +181,11 @@ export class MultiSourceAggregator implements DeskAdapter {
     const current = () => this.active && this.channels.get(source) === channel
     try {
       channel.adapter = this.createAdapter(source, settings, {
+        projection: (snapshot, caps) => {
+          if (!current() || source !== 'bridge') return
+          this.mirrors = projectVeyra(snapshot, caps)
+          this.publish()
+        },
         event: event => { if (current()) this.receive(channel, event) },
         focus: focus => { if (current() && source === 'bridge') this.output.focus(focus) },
         leases: leases => { if (current() && source === 'bridge') this.output.leases(leases) },
@@ -195,6 +208,7 @@ export class MultiSourceAggregator implements DeskAdapter {
   }
 
   private remove(source: LiveSource, channel: Channel) {
+    if (source === 'bridge') this.mirrors = []
     this.channels.delete(source)
     channel.adapter?.disconnect()
     if (source === 'bridge') this.output.leases(defaultLeases)
@@ -245,6 +259,12 @@ export class MultiSourceAggregator implements DeskAdapter {
   }
 
   private publish() {
+    // Attaching a read-only source must not renumber pending Bridge approvals.
+    // Only namespace a single transport if a native ID actually collides.
+    if (!this.combined && this.mirrors.length) {
+      const ids = new Set(this.mirrors.map(slot => slot.id))
+      this.combined = this.channels.get('bridge')?.slots.some(slot => ids.has(slot.id)) ?? false
+    }
     const slots: AgentSlot[] = []
     const logs: LogEntry[] = []
     const pausedSlotIds: string[] = []
@@ -286,6 +306,11 @@ export class MultiSourceAggregator implements DeskAdapter {
       }
     }
     if (this.combined) logs.sort((a, b) => a.time - b.time)
+    // Deliberately omit mirrors from this.slots and this.approvals (command routing).
+    for (const mirror of this.mirrors) {
+      slots.push(mirror)
+      if (mirror.veyra?.task.paused) pausedSlotIds.push(mirror.id)
+    }
     this.output.event({ type: 'slots.snapshot', slots, logs: logs.slice(-120), pausedSlotIds })
   }
 }

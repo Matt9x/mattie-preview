@@ -114,7 +114,8 @@ export async function requestApproval(payload, options = {}) {
     const remaining = Math.floor(timeoutMs - (performance.now() - begin))
     if (remaining < 1) return
     const reply = await socketJson(endpoint('/api/approval/request', options),
-      { ...payload, timeoutMs: remaining }, remaining, controller.signal)
+      { ...payload, timeoutMs: remaining }, remaining, controller.signal,
+      { 'X-Mattie-Hook-Callback': typeof options.onAdjustment === 'function' ? 'adjustment' : 'decision' })
     if (reply?.reason === 'shutdown') return
     if (reply?.decision === 'abort' && typeof reply.guidance === 'string') {
       options.onAdjustment?.(reply.guidance.slice(0,500))

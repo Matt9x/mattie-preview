@@ -1,6 +1,7 @@
 .hud-slot-strip:not([data-variant]) .hud-slot { gap: 2px; }
 .hud-slot-mark, .terminal-provider-mark { display: inline-flex; flex: none; }
 .hud-slot > i { flex: none; }
+.hud-slot[data-verification=ready_unverified] > i, .status-light[data-verification=ready_unverified] { background: #c88b32; }
 .hud-slot:has(.hud-slot-source) { position: relative; padding-bottom: 7px; }
 .workbench .wb-bezel .hud-slot:has(.hud-slot-source) { padding-bottom: 7px; }
 .hud-slot-source {

@@ -29,6 +29,7 @@ export default memo(function DeskScene({ onTerminalFramed, choreography,
   const intervention = choreography?.phase === 'intervention'
   const inspectMaterials = useDeskStore(s => s.inspectorMode !== 'beauty')
   const hibernated = useDeskStore(s => s.isStageHibernated)
+  const navigating = useDeskStore(s => s.remoteView?.state === 'active')
   const frameloop = selectStageFrameLoop(hibernated)
   return <div className="console-scene" aria-label="Interactive 3D model of the Mattie desk" data-stage-hibernated={hibernated} data-render-loop={frameloop}>
     <Canvas frameloop={frameloop} camera={{ fov: 30, near: 0.1, far: 150, position: [-6, 7, 11] }}
@@ -57,7 +58,7 @@ export default memo(function DeskScene({ onTerminalFramed, choreography,
           </group>
           <DeskContacts />
           <CameraRig onTerminalFramed={onTerminalFramed} phase={choreography?.phase} cameraTarget={choreography?.cameraTarget}
-            choreographyBlocked={!cameraGlideOnIntervention || cameraChoreographyBlocked || inspectMaterials} />
+            choreographyBlocked={navigating || !cameraGlideOnIntervention || cameraChoreographyBlocked || inspectMaterials} />
           {inspectMaterials && <Suspense fallback={null}><MaterialInspector /></Suspense>}
           <PostEffects />
         </DeskMaterialsProvider>

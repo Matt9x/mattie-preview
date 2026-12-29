@@ -3,6 +3,7 @@ fn main() {
         "set_voice_hotkey",
         "set_tray_behavior",
         "get_desktop_runtime_status",
+        "confirm_projection_desk",
         "enter_peripheral_mode",
         "expand_from_peripheral",
         "toggle_peripheral_strip",

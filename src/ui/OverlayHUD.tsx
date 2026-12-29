@@ -8,6 +8,7 @@ import type { ConnectionStatus, InspectorMode, LightingPreset, SlotIndex } from 
 import { installVoiceShortcut, isDesktopRuntime, setNotificationsEnabled, toggleAlwaysOnTop, toggleCompactMode } from '../platform/desktop'
 import type { DesktopSetting } from './ConnectionPopover'
 import SlotStrip from './SlotStrip'
+import RemoteViewport from './RemoteViewport'
 import { useLivingDesk } from './useLivingDesk'
 import type { VoiceCue, WeatherPreview } from './phase7Client'
 import { formatFocusCountdown } from '../core/focusState'
@@ -143,6 +144,7 @@ const shortcuts = [
   ['Space', 'Start / stop showcase'], ['1–4', 'Select agent slot'], ['L', 'Cycle lighting'],
   ['I', 'Cycle material view'], ['M', 'Mute / unmute'], ['Ctrl / ⌘ K', 'Open inbox and workbench'], ['?', 'Show info'], ['Esc', 'Return to overview'],
   ['Ctrl / ⌘ J', 'Open Comms'],
+  ['Ctrl / ⌘ I', 'Open Fleet'],
   ['Alt+Space', 'Toggle voice'],
 ]
 
@@ -180,6 +182,9 @@ export default function OverlayHUD({ terminalFramed, contract, choreography, ove
   workbenchOpen: boolean; onWorkbenchOpenChange(open: boolean): void
 }) {
   const activeSlot = useDeskStore(s => s.slots[s.activeSlotIndex])
+  const navigating = useDeskStore(s => s.remoteView?.state === 'active')
+  const restricted = navigating && (activeSlot.source === 't3' ||
+    (activeSlot.source === 'bridge' && !activeSlot.projectionRef))
   const sessions = useDeskStore(s => s.logicalSessions)
   const [closeupApprovalId, setCloseupApprovalId] = useState<string>()
   const focus = useDeskStore((s) => s.cameraFocus)
@@ -385,6 +390,7 @@ export default function OverlayHUD({ terminalFramed, contract, choreography, ove
 
   const modeName = source === 'mock' ? 'Showcase' : 'Live Desk'
   return <div className="mattie-hud" data-dark={dark} data-focus={focus}>
+    <RemoteViewport />
     <header className="hud-top">
       <div className="hud-brand">
         <div className="hud-brand-line"><Mark /><h1>MATTIE</h1>
@@ -441,6 +447,9 @@ export default function OverlayHUD({ terminalFramed, contract, choreography, ove
         {shownCloseupDecision
           ? <DecisionCard slot={shownCloseupDecision} offDesk={!sessions.some(session => session.id === shownCloseupDecision.id &&
               session.physicalSlotIndex !== undefined)} onBackToInspector={() => setCloseupApprovalId(undefined)} />
+          : restricted ? <section className="hud-terminal hud-panel" aria-label="Restricted session">
+              <p className="terminal-content">Session details are restricted during remote navigation.</p>
+            </section>
           : <TerminalInspector onReviewDecision={setCloseupApprovalId} />}
       </Suspense>
     </div>}

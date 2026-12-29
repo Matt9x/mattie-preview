@@ -15,6 +15,7 @@
     "allow-set-voice-hotkey",
     "allow-set-tray-behavior",
     "allow-get-desktop-runtime-status",
+    "allow-confirm-projection-desk",
     "allow-enter-peripheral-mode",
     "allow-toggle-peripheral-strip",
     "allow-get-peripheral-mode"

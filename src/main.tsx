@@ -1,9 +1,9 @@
-import { Component, lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
+import { Component, lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { useShallow } from 'zustand/react/shallow'
 import { mountDataSource } from './core/adapters/registry'
 import { useShowcasePresentation } from './core/adapters/showcasePresentation'
-import { selectEffectiveAttentionContract, selectOverviewDecision, selectVisibleDecisions, useDeskStore } from './core/deskStore'
+import { endRemoteView, selectEffectiveAttentionContract, selectOverviewDecision, selectVisibleDecisions, takeLocalControl, useDeskStore } from './core/deskStore'
 import { resolveCalmChoreography } from './core/attention/calmChoreography'
 import { getDesktopRuntimeStatus, installDesktopIntegration, isDesktopRuntime } from './platform/desktop'
 import { installAudio } from './audio/synthAudio'
@@ -37,7 +37,21 @@ class RendererBoundary extends Component<{ children: ReactNode }, { failed: bool
 
 function App() {
   const [terminalFramed, setTerminalFramed] = useState(false)
-  const [workbenchOpen, setWorkbenchOpen] = useState(false)
+  const [workspaceFirst, setWorkspaceFirst] = useState(() => new URLSearchParams(location.search).get('view') === 'fleet')
+  const [workbenchOpen, setWorkbenchOpen] = useState(workspaceFirst)
+  const changeWorkbench = useCallback((open:boolean) => {
+    useDeskStore.setState({ workbenchOpen:open })
+    setWorkbenchOpen(open)
+  }, [])
+  useEffect(() => { if (workspaceFirst) changeWorkbench(true) }, [workspaceFirst,changeWorkbench])
+  useEffect(() => {
+    if (workspaceFirst && !workbenchOpen) {
+      const url = new URL(location.href)
+      url.searchParams.delete('view')
+      history.replaceState(history.state, '', url)
+      setWorkspaceFirst(false)
+    }
+  }, [workspaceFirst, workbenchOpen])
   const preview = useDeskStore(state => state.peripheralMode) && !isDesktopRuntime()
   const desk = useDeskStore(useShallow(state => ({
     dataSource: state.dataSource, attentionContract: state.attentionContract, logicalSessions: state.logicalSessions,
@@ -76,10 +90,34 @@ function App() {
       useDeskStore.getState().setDocumentHidden(document.hidden)
       updateAway()
     }
-    const onBlur = () => { windowAway = true; updateAway() }
+    const onBlur = () => { windowAway = true; endRemoteView(); takeLocalControl(false); updateAway() }
+    const onPageHide = () => { endRemoteView() }
+    const claimDecision = (target:EventTarget | null) => {
+      // Keep the local decision in view while handing navigation back to the user.
+      if (target instanceof Element && target.closest('.hud-decision, .terminal-approval, .hud-decision-alert')) {
+        endRemoteView(false)
+      }
+    }
+    const onLocalPointer = (event:PointerEvent) => {
+      if (event.target instanceof HTMLCanvasElement) takeLocalControl(true)
+      else claimDecision(event.target)
+    }
+    const releasePointer = () => takeLocalControl(false)
     const onFocus = () => { windowAway = false; updateAway() }
+    let escapeHeld = false
+    const releaseEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') escapeHeld = false }
     const stopShowcase = (event: KeyboardEvent) => {
+      if (event.key === 'Enter' || event.key === ' ') claimDecision(event.target)
       const desk = useDeskStore.getState()
+      if (event.key === 'Escape' && (desk.remoteView || (event.repeat && escapeHeld))) {
+        event.preventDefault()
+        event.stopImmediatePropagation()
+        if (!event.repeat) {
+          escapeHeld = true
+          endRemoteView()
+        }
+        return
+      }
       if (event.key !== 'Escape' || (event.target instanceof Element && event.target.closest('dialog.connect-setup[open]'))) return
       if (!desktop && desk.peripheralMode) {
         event.preventDefault()
@@ -96,6 +134,11 @@ function App() {
     window.addEventListener('blur', onBlur)
     window.addEventListener('focus', onFocus)
     window.addEventListener('keydown', stopShowcase, true)
+    window.addEventListener('keyup', releaseEscape, true)
+    window.addEventListener('pointerdown', onLocalPointer, true)
+    window.addEventListener('pointerup', releasePointer, true)
+    window.addEventListener('pointercancel', releasePointer, true)
+    window.addEventListener('pagehide', onPageHide)
     onVisibility()
     return () => {
       stopped = true
@@ -103,18 +146,23 @@ function App() {
       window.removeEventListener('blur', onBlur)
       window.removeEventListener('focus', onFocus)
       window.removeEventListener('keydown', stopShowcase, true)
+      window.removeEventListener('keyup', releaseEscape, true)
+      window.removeEventListener('pointerdown', onLocalPointer, true)
+      window.removeEventListener('pointerup', releasePointer, true)
+      window.removeEventListener('pointercancel', releasePointer, true)
+      window.removeEventListener('pagehide', onPageHide)
       releaseDesktop(); releaseAudio(); disconnect()
     }
   }, [])
   return <RendererBoundary>
     <main className="console-app" aria-label="Mattie desk console" data-calm-phase={choreography.phase}>
-      <Suspense fallback={<div className="studio-loading" role="status">Loading desk…</div>}>
+      {!workspaceFirst && <Suspense fallback={<div className="studio-loading" role="status">Loading desk…</div>}>
         <DeskScene onTerminalFramed={setTerminalFramed} choreography={choreography}
           cameraGlideOnIntervention={contract.cameraGlideOnIntervention} cameraChoreographyBlocked={inspectorOpen || workbenchOpen} />
-      </Suspense>
+      </Suspense>}
       <div hidden={preview}>
         <OverlayHUD terminalFramed={terminalFramed} contract={contract} choreography={choreography} overviewDecision={decision}
-          visibleDecisions={visibleDecisions} workbenchOpen={workbenchOpen} onWorkbenchOpenChange={setWorkbenchOpen} />
+          visibleDecisions={visibleDecisions} workbenchOpen={workbenchOpen} onWorkbenchOpenChange={changeWorkbench} />
         {theater && <Suspense fallback={null}><ChaosPreludeOverlay /></Suspense>}
       </div>
       {preview && <Suspense fallback={null}><PeripheralPreview onExpand={wakePeripheralPreview} /></Suspense>}

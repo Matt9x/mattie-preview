@@ -13,6 +13,10 @@ npm run dev -- --host 127.0.0.1
 
 Open the address printed by Vite. The browser starts in **Showcase Mode** with simulated agents and requires no account, pairing token, or Local Bridge. Choose **Run Demo** or press **Space**. Select a slot to inspect its activity and changes. When a slot requests approval, use the orange key or the inspector's **Approve** button. Press **?** for controls and **Space** to stop.
 
+## Coordinate a team
+
+Open [Fleet](docs/USER_GUIDE.md#fleet) with **Ctrl+I** or **Cmd+I**, or append `?view=fleet` to the web address. In the sandbox plan, choose **Auto** and select **Wait for @codex** under Claude Code. Run the simulation to see how tests wait for implementation even when the files differ. Use **Run queue** to jump to a pending request, then review the changes by file.
+
 ## Work with local agents
 
 The [user guide](docs/USER_GUIDE.md) covers the Local Bridge, desktop app, workflow Studio, and provider connectors. Start with mock providers before connecting a real CLI or account. The Bridge listens on loopback and is intended for a trusted local machine. Keep it off public or shared network interfaces.

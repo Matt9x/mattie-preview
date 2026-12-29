@@ -8,6 +8,8 @@ import { isCausalDeskSnapshot } from '../governance/causalDeskState'
 import type { AbortOptions, AdjustmentResult, AdjustmentTarget, AgentSlot, DeskAdapter, LogEntry } from '../types'
 import { bridgeHttpOrigin } from '../../ui/phase7Client'
 import { ReconnectingSocket } from './reconnectingSocket'
+import { confirmDesk, installDeskPublisher } from '../../platform/deskPublisher'
+import { validCapabilities, type VeyraAction, type VeyraOutcome, type VeyraTarget } from '../../../bridge/veyraSchema.mjs'
 
 function record(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -157,13 +159,18 @@ export class BridgeAdapter implements DeskAdapter {
   private sequence = 0
   private requests = new Map<string, BridgeRequest>()
   private connectionError: string | undefined
+  private designation?: Promise<boolean>
+  private stopPublishing?: ReturnType<typeof installDeskPublisher>
+  private projectionPending = new Map<string, (status: VeyraOutcome) => void>()
 
-  constructor(endpoint: string, private readonly sink: SourceAdapterSink) {
+  constructor(private readonly endpoint: string, private readonly sink: SourceAdapterSink,
+    private readonly confirmWindow = confirmDesk) {
     this.origin = bridgeHttpOrigin(endpoint)
     this.transport = new ReconnectingSocket({
       endpoint, waitForReady: true, onMessage: frame => this.receive(frame),
       onStatus: (status, error) => { this.connectionError = error; this.sink.report(status, error) },
       onClose: () => {
+        this.detachDesk()
         this.synchronized = false
         this.focusSubscribed = false
         this.attentionSubscribed = false
@@ -382,9 +389,62 @@ export class BridgeAdapter implements DeskAdapter {
       logs: this.logs, pausedSlotIds: [...this.paused] })
   }
 
+  decideVeyra(target: VeyraTarget, action: VeyraAction): Promise<VeyraOutcome> {
+    if (!this.stopPublishing || !this.synchronized || this.projectionPending.size >= 4) {
+      return Promise.resolve('unavailable')
+    }
+    const requestId = crypto.randomUUID()
+    return new Promise(resolve => {
+      const timer = setTimeout(() => complete('unconfirmed'), 8000)
+      const complete = (status: VeyraOutcome) => {
+        clearTimeout(timer)
+        this.projectionPending.delete(requestId)
+        resolve(status)
+      }
+      this.projectionPending.set(requestId,complete)
+      if (!this.send({ type:'desk.veyra.decide', requestId, ...target, action })) complete('unconfirmed')
+    })
+  }
+
+  private detachDesk() {
+    for (const done of this.projectionPending.values()) done('unconfirmed')
+    this.designation = undefined
+    this.stopPublishing?.()
+    this.stopPublishing = undefined
+    this.sink.projection?.(null)
+  }
+
   private receive(frame: unknown) {
     if (!record(frame)) return
     switch (frame.type) {
+      case 'desk.veyra.decide.receipt':
+        if (this.stopPublishing && typeof frame.requestId === 'string' &&
+            ['applied','stale','forbidden','rejected','unavailable','unconfirmed'].includes(String(frame.status))) {
+          this.projectionPending.get(frame.requestId)?.(frame.status as VeyraOutcome)
+        }
+        break
+      case 'desk.detached':
+        this.detachDesk()
+        break
+      case 'desk.remote.state':
+      case 'desk.remote.input':
+      case 'desk.designated':
+      case 'desk.veyra': {
+        const confirmation = this.designation
+        if (!confirmation) break
+        void confirmation.then(confirmed => {
+          if (!confirmed || this.designation !== confirmation || !this.synchronized) return
+          if (frame.type === 'desk.designated') {
+            this.stopPublishing ??= installDeskPublisher(message => this.transport.send(message))
+          } else if (frame.type === 'desk.remote.state' || frame.type === 'desk.remote.input') {
+            this.stopPublishing?.receive(frame)
+          } else if (this.stopPublishing) {
+            if (frame.snapshot === null) this.sink.projection?.(null)
+            else if (validCapabilities(frame.capabilities)) this.sink.projection?.(frame.snapshot, frame.capabilities)
+          }
+        })
+        break
+      }
       case 'snapshot': {
         const { slots, logs, pausedSlotIds } = frame
         const summary = leaseSummary(frame)
@@ -415,6 +475,9 @@ export class BridgeAdapter implements DeskAdapter {
         this.transport.ready()
         if (this.attentionAvailable && !this.attentionSubscribed) {
           this.attentionSubscribed = this.transport.send({ type: 'attention.subscribe' })
+          if (this.attentionSubscribed && typeof frame.deskChallenge === 'string') {
+            this.designation = this.confirmWindow(this.endpoint, frame.deskChallenge)
+          }
         }
         if (this.origin && frame.focusAvailable === true && !this.focusSubscribed) {
           this.focusSubscribed = this.transport.send({ type: 'focus.subscribe' })

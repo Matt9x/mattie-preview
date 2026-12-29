@@ -12,7 +12,7 @@ export default function DecisionCard({ slot, offDesk = false, onBackToInspector 
   slot: AgentSlot; offDesk?: boolean; onBackToInspector?(): void
 }) {
   const request = slot.pendingApproval
-  if (!request) return null
+  if (!request || slot.source === 'veyra' || slot.readOnly) return null
   const card = request.decisionCard ?? evaluateDecisionCard(request, slot.intentContract ?? slot.intentScope, {
     slotIndex: slot.slotIndex, provider: slot.provider, source: slot.source ?? 'mock', projectLabel: slot.name,
     timestamp: request.requestedAt, expiresAt: request.expiresAt,

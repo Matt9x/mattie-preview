@@ -6,14 +6,14 @@ import { approvalIsUrgent, shieldsAttention, shouldBreakThroughShield } from '..
 export { approvalIsUrgent, isCriticalIntent, shieldsAttention, shouldBreakThroughShield } from '../../../daemon/attention/attentionPolicy.mjs'
 
 export function blocksAttention(slot: AgentSlot) {
-  if (slot.status !== 'NEEDS_APPROVAL') return false
+  if (slot.readOnly || slot.status !== 'NEEDS_APPROVAL') return false
   const request = slot.pendingApproval
   // Legacy sources may publish a hold before publishing assessment metadata.
   return request?.deskOnly === true || request?.decisionCard?.intentStatus !== 'aligned'
 }
 
 export function breaksAttentionShield(slot: AgentSlot, focus: FocusState | undefined, now: number, contract?: AttentionContract) {
-  if (slot.status !== 'NEEDS_APPROVAL') return false
+  if (slot.readOnly || slot.status !== 'NEEDS_APPROVAL') return false
   const approval = slot.pendingApproval
   const card = approval?.decisionCard
   if (contract) return shouldBreakThroughShield({ intentStatus: card?.intentStatus,

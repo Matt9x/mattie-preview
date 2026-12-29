@@ -3,7 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ElementRef } from 'react'
 import { MathUtils, PerspectiveCamera, Vector2, Vector3 } from 'three'
 import { initialCalmCameraGlide, reduceCalmCameraGlide, type CalmChoreography } from '../core/attention/calmChoreography'
-import { useDeskStore, type CameraFocus } from '../core/deskStore'
+import { useDeskStore, takeLocalControl, type CameraFocus } from '../core/deskStore'
 
 const overviewDirection = new Vector3(-0.53, 0.70, 1).normalize()
 const terminalDirection = new Vector3(-0.24, 0.30, 1).normalize()
@@ -168,11 +168,12 @@ export default function CameraRig({ onTerminalFramed, phase = 'ambient', cameraT
     minAzimuthAngle={-0.87} maxAzimuthAngle={-0.08}
     minPolarAngle={0.70} maxPolarAngle={1.31}
     onStart={() => {
+      takeLocalControl(true)
       orbiting.current = true
       manualControl.current = true
       if (explicitMove.current) onTerminalFramed(focus === 'terminal')
       explicitMove.current = false
       glide.current = reduceCalmCameraGlide(glide.current, { type: 'orbit-start' })
       if (!glide.current.returnToAmbient) beautyPose.current = undefined
-    }} onEnd={() => { orbiting.current = false }} />
+    }} onEnd={() => { orbiting.current = false; takeLocalControl(false) }} />
 }

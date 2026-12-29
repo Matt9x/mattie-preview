@@ -1,0 +1,216 @@
+.fleet {
+  --paper: var(--comms-paper);
+  --ink: var(--comms-graphite);
+  --rule: var(--comms-rule);
+  --muted: #5a564e;
+  --pad: clamp(18px, 2.2vw, 38px);
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  accent-color: var(--ink);
+}
+.fleet ::selection { background: #ffceac; color: #2c1c10 }
+.fleet * { min-width: 0; scrollbar-width: thin; scrollbar-color: #b8b4ab transparent }
+.fleet h2, .fleet h3 { line-height: 1.18; letter-spacing: -.035em }
+.fleet h2 { font-size: 20px; margin-right: 10px }
+.fleet h3 { font-size: 22px }
+.fleet h4 { font-size: 14px }
+.fleet code, .fleet pre, .fleet-location { font: 13px/1.55 var(--comms-mono) }
+.fleet button { min-height: 33px; padding-inline: 12px }
+.fleet button:focus-visible { outline-offset: -3px }
+.fleet button:disabled { opacity: .63 }
+.fleet button.fleet-primary, .fleet button.fleet-primary:hover:enabled {
+  background: var(--comms-signal); border-color: #c34711; color: #211e17; font-weight: 700;
+}
+.fleet button.fleet-primary:hover:enabled { background: #ff702e }
+.fleet :where(textarea, select, input:not([type=checkbox])) {
+  display: block; width: 100%; padding: 8px 10px; border: 1px solid #bfb9ad; border-radius: 4px;
+  background: #fffefa; color: var(--ink); font-size: 14px; line-height: 1.45; font-weight: 400;
+  box-shadow: inset 0 1px 2px #22242109; caret-color: #a43300;
+}
+.fleet :is(textarea, input)::placeholder { color: #6c685f }
+.fleet textarea { resize: vertical; min-height: 70px }
+.fleet label { display: grid; gap: 6px; font-size: 13px; font-weight: 600 }
+.fleet :is(select, input[type=checkbox]) { cursor: pointer }
+.fleet-bar, .fleet-heading, .fleet-agent, .fleet-actions, .fleet-filter, .fleet-status, .fleet-map li {
+  display: flex; align-items: center; gap: 10px;
+}
+.fleet-bar { padding: 12px 20px; border-bottom: 1px solid var(--rule); background: var(--comms-shell); flex-wrap: wrap }
+.fleet-bar select { width: clamp(228px, 22vw, 284px); padding-block: 5px; font-weight: 600; text-overflow: ellipsis }
+.fleet-location { flex: 1; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; color: var(--muted) }
+.fleet-bar .fleet-next { max-width: 260px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-color: #c14a19; background: #ffe6d5 }
+.fleet-grid { display: grid; grid-template-columns: clamp(185px, 17vw, 275px) 1fr; min-height: 0; flex: 1 }
+.fleet-rail, .fleet-sheet, .fleet-side, .fleet-review { overflow: auto; overscroll-behavior: contain }
+.fleet-rail { background: #e8e5dd; border-right: 1px solid var(--rule); padding: 20px 12px }
+.fleet-rail h3 { font-size: 13px; letter-spacing: 0; margin: 26px 8px 9px }
+.fleet-rail p { font-size: 13px; color: var(--muted); margin: 8px }
+.fleet-rail button { display: grid; width: 100%; gap: 4px; text-align: left; margin-bottom: 5px; padding: 9px 10px; font-size: 13px }
+.fleet-rail button span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
+.fleet-rail button small { font-weight: 400; font-size: 12px }
+.fleet-rail .fleet-new { display: flex; align-items: center; justify-content: space-between }
+.fleet-rail button[aria-pressed=true], .fleet-choice button[aria-pressed=true],
+.fleet-rail button[aria-pressed=true]:hover:enabled, .fleet-choice button[aria-pressed=true]:hover:enabled {
+  background: #30312f; color: #fffefa; border-color: #252623; outline-color: #fffefa;
+}
+.fleet-plan, .fleet-run { display: grid; min-height: 0; grid-template-columns: 1fr clamp(300px, 27vw, 440px) }
+.fleet-run { grid-template-columns: minmax(350px, 1fr) minmax(355px, 1.05fr) }
+.fleet-sheet, .fleet-side, .fleet-review { padding: var(--pad) }
+.fleet-sheet { background: var(--paper) }
+.fleet-sheet > * { max-width: 860px; margin-inline: auto }
+.fleet .fleet-heading { justify-content: space-between; margin-bottom: 20px }
+.fleet-heading button, .fleet-heading span { flex: none }
+.fleet fieldset { padding: 0; border: 0 }
+.fleet-goal textarea { font-size: 17px; font-weight: 500 }
+.fleet-task, .fleet-turn { margin-block: 22px; padding-top: 20px; border-top: 1px solid var(--rule) }
+.fleet-agent { flex-wrap: wrap; margin-bottom: 12px }
+.fleet-agent select { padding: 4px 6px; max-width: 190px; font-weight: 650; background: var(--comms-shell) }
+.fleet-agent .fleet-remove, .fleet-state { margin-left: auto }
+.fleet-fields { display: grid; grid-template-columns: 1.25fr 1fr; gap: 16px }
+.fleet-fields label:last-child textarea { font: 13px/1.56 var(--comms-mono) }
+.fleet-links { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 10px; font-size: 13px }
+.fleet-links > span { color: var(--muted); margin-right: 3px }
+.fleet-links label {
+  display: flex; align-items: center; flex-wrap: wrap; padding: 5px 9px; min-height: 32px; border-radius: 4px;
+  font-weight: 500; border: 1px solid var(--rule); cursor: pointer;
+}
+.fleet-links label[data-checked=true] { border-color: #908b82; background: #e6e3db }
+.fleet-links label:has(:focus-visible) { outline: 2px solid var(--ink); outline-offset: 1px }
+.fleet .fleet-links input:focus-visible { outline: none }
+.fleet-links label:has(input:disabled), .fleet-links input:disabled { cursor: default }
+.fleet-links small { font-size: 12px; color: var(--muted) }
+.fleet-links input[type=checkbox] { width: 15px; height: 15px }
+.fleet-blocked { color: #8d381a; font-size: 13px }
+.fleet-side, .fleet-review { background: #efede7; border-left: 1px solid var(--rule); display: flex; flex-direction: column; gap: 16px }
+.fleet-side > *, .fleet-review > * { flex: none }
+.fleet-side p, .fleet-review p, .fleet-progress, .fleet-checks, .fleet-turn > code { font-size: 13px; color: var(--muted) }
+.fleet-choice { display: grid; grid-template-columns: 1fr .72fr 1fr; gap: 4px }
+.fleet-choice button { padding-inline: 4px }
+.fleet-order { padding-bottom: 17px; border-bottom: 1px solid var(--rule) }
+.fleet-order p { font-size: 12px }
+.fleet .fleet-order button { display: grid; grid-template-columns: minmax(75px, 1fr) 1fr; align-items: center; gap: 5px;
+  min-height: 30px; padding: 5px 8px; margin: 0; border: none; background: transparent; box-shadow: none; font-weight: 500 }
+.fleet .fleet-order button:hover:enabled { background: var(--paper) }
+.fleet-order .fleet-track { display: grid; gap: 3px }
+.fleet-track i { height: 10px; border-radius: 2px; background: #d4d0c7 }
+.fleet-track i[data-on=true] { background: #55544e }
+.fleet-order [data-state=approval] i[data-on=true] { background: var(--comms-signal) }
+.fleet-order [data-state=streaming] i[data-on=true] { background: #3a6285 }
+.fleet-order [data-state=done] i[data-on=true] { background: #377052 }
+.fleet-order :is([data-state=error], [data-state=aborted]) i[data-on=true] { background: #a63916 }
+.fleet-order [data-state=blocked] i[data-on=true] { background: transparent; border: 1px dashed #a63916 }
+.fleet-check { padding-block: 17px; border-block: 1px solid var(--rule) }
+.fleet-check strong { display: flex; gap: 8px; align-items: center; margin-bottom: 5px }
+.fleet-check p + p { margin-top: 6px }
+.fleet-check strong::before, .fleet-state::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #377052 }
+.fleet-check[data-issue=true] strong::before, .fleet-state[data-state="Needs approval"]::before { background: var(--comms-signal) }
+.fleet-map { padding: 0; margin: 0; display: grid; gap: 8px }
+.fleet-map li { justify-content: space-between; font-size: 12px }
+.fleet-map li span { flex: none; color: var(--muted) }
+.fleet-dispatch { margin-top: auto; padding-top: 12px; position: sticky; bottom: calc(-1 * var(--pad)); background: #efede7; padding-bottom: 10px }
+.fleet-dispatch button { display:flex; width:100%; justify-content:space-between; align-items:center; margin-top:12px; min-height:42px; font-size:14px }
+.fleet-dispatch span { padding-inline: 8px; border-left: 1px solid #7f310b }
+.fleet-status { min-height: 38px; padding: 4px 18px; gap: 18px; background: var(--comms-plaster); border-top: 1px solid var(--rule); color: var(--muted); font-size: 12px }
+.fleet-status strong { color: var(--ink) }
+.fleet-status button { margin-left: auto; min-height: 28px; font-size: 12px }
+.fleet-empty { align-items: center; justify-content: center; gap: 16px }
+.fleet-state { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; text-transform: capitalize }
+.fleet-state::before { background: #868177 }
+.fleet-state[data-state=done]::before { background: #377052 }
+.fleet-state[data-state=error]::before, .fleet-state[data-state=aborted]::before { background: #a63916 }
+.fleet-state[data-state=Running]::before { background: #3a6285 }
+.fleet-actions { flex-wrap: wrap; margin-block: 12px }
+.fleet-gate { margin-block: 16px; padding: 15px; background: #f9e8d8; border: 1px solid #d5ad8d; border-radius: 5px }
+.fleet-gate p { white-space: pre-wrap; margin-top: 4px }
+.fleet-gate .fleet-actions { margin-bottom: 0 }
+.fleet .fleet-warning { background: #fce4d6; color: #7e2c10; padding: 10px 14px }
+.fleet-turn > code { display: block; margin-block: 6px }
+.fleet-output, .fleet-diff { overflow: auto; max-height: 35vh; padding: 12px; background: #262825; color: #f7f5ee; border-radius: 5px }
+.fleet-output { white-space: pre-wrap }
+.fleet-review .fleet-heading { margin: 0 }
+.fleet-queue .fleet-heading span { font-size: 13px; color: var(--muted) }
+.fleet-queue ol { list-style: none; padding: 0; margin: 0; display: grid; gap: 7px }
+.fleet-queue button {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center;
+  gap: 12px; width: 100%; padding: 12px; text-align: left; font-size: 13px;
+}
+.fleet-queue-number { color: var(--muted); font: 12px var(--comms-mono) }
+.fleet-queue-label { display: grid; gap: 2px }
+.fleet-queue-label code { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; color: var(--muted); font-size: 12px }
+.fleet-queue-state { color: var(--muted); font-weight: 500 }
+.fleet-queue-state::first-letter { text-transform: uppercase }
+.fleet-queue [data-state="Review request"] { border-color: #cf825a; background: #fae7d8 }
+.fleet-queue [data-state="Review request"]:hover:enabled { background: #ffdfc8 }
+.fleet-queue [data-state="Review request"] .fleet-queue-state { color: #823000; font-weight: 700 }
+.fleet-queue [data-state=done] .fleet-queue-state { color: #286243 }
+.fleet-queue :is([data-state=Blocked], [data-state=aborted], [data-state=error]) .fleet-queue-state { color: #93300e }
+.fleet-queue p:last-child { padding-top: 16px; border-top: 1px solid var(--rule) }
+.fleet-filter label { display: flex; align-items: center; white-space: nowrap; flex: none }
+.fleet-files { max-height: 24vh; overflow: auto; display: grid; gap: 4px }
+.fleet-files button { display: flex; justify-content: space-between; gap: 8px; text-align: left; align-items: center }
+.fleet-files button[aria-pressed=true] { border-color: var(--ink); background: #e0ddd5 }
+.fleet-files span { text-align: right }
+.fleet-files span[data-unassigned=true] { color: #93300e }
+.fleet-detail { display: grid; gap: 12px; padding-top: 16px; border-top: 1px solid var(--rule) }
+.fleet-diff { padding-inline: 0; margin: 0; white-space: pre-wrap }
+.fleet-diff span { display: grid; grid-template-columns: 4ch 4ch 1fr; gap: 1ch; padding: 1px 10px; align-items: start }
+.fleet-diff i { font-style: normal; text-align: right; color: #cbc9c2; user-select: none }
+.fleet-diff code { font: inherit }
+.fleet .fleet-annotation { white-space: pre-wrap; color: var(--ink); background: #f8f3df; padding: 12px }
+.fleet-note { width: min(460px, calc(100vw - 24px)); padding: 22px; color: var(--ink); border: 1px solid var(--rule); border-radius: 8px; background: var(--paper) }
+.fleet-note::backdrop { background: #24231f55 }
+.fleet-note form { display: grid; gap: 14px }
+.fleet-note .fleet-actions { justify-content: flex-end; margin: 0 }
+.fleet-filter input[type=checkbox] { width: 16px; height: 16px }
+.fleet-diff [data-sign="+"] { background: #284232; color: #d6f5d9 }
+.fleet-diff [data-sign="-"] { background: #513328; color: #ffdcca }
+.fleet-diff [data-sign="@"] { color: #c4dcf8 }
+@media (min-width: 781px) and (max-height: 800px) {
+  .fleet { --pad: 18px }
+  .fleet-side, .fleet-review { gap: 11px }
+  .fleet-check { padding-block: 12px }
+  .fleet-task { margin-block: 14px; padding-top: 14px }
+  .fleet-agent { margin-bottom: 8px }
+  .fleet .fleet-heading { margin-bottom: 13px }
+  .fleet-goal textarea { min-height: 54px; height: 58px }
+  .fleet-fields textarea { min-height: 58px; height: 76px }
+  .fleet-dispatch { padding-top: 8px }
+}
+@media (max-width: 365px) {
+  .workbench.wb-wide .wb-tabs button, .workbench .wb-tabs button { padding-inline: 3px }
+}
+@media (max-width: 1080px) {
+  .fleet-grid { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr) }
+  .fleet-rail { display: flex; align-items: center; padding: 7px 14px; gap: 8px; border: 0; border-bottom: 1px solid var(--rule) }
+  .fleet-rail h3, .fleet-rail p, .fleet-order { display: none }
+  .fleet-rail button { flex: none; width: 175px; gap: 0; margin: 0; padding: 4px 8px }
+  .fleet-rail button span { -webkit-line-clamp: 1 }
+  .fleet-rail .fleet-new { width: 130px }
+}
+@media (max-width: 780px) {
+  .fleet-dispatch { position: static }
+  .fleet { overflow: auto; display: block }
+  .fleet-bar { gap: 6px; padding: 9px 12px }
+  .fleet-bar select { flex: 1 1 228px; min-width: 130px }
+  .fleet-bar h2 { margin: 0; font-size: 18px }
+  .fleet-location { order: 3; flex: 1 0 100%; font-size: 12px }
+  .fleet-grid, .fleet-plan, .fleet-run { display: block }
+  .fleet-run:has(.fleet-queue) { display: flex; flex-direction: column }
+  .fleet-queue { order: -1; gap: 10px }
+  .fleet-queue p:last-child { display: none }
+  .fleet-queue button { grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; padding: 8px }
+  .fleet-queue-number { display: none }
+  .fleet-sheet, .fleet-review, .fleet-side { overflow: visible; border: 0; padding: 18px 14px }
+  .fleet-fields { grid-template-columns: 1fr; gap: 10px }
+  .fleet-fields textarea { height: 72px }
+  .fleet-status { flex-wrap: wrap; gap: 8px; padding: 8px }
+  .fleet-status span:first-of-type { display: none }
+  .fleet-heading { flex-wrap: wrap }
+  .fleet-heading h3 { font-size: 19px }
+  .fleet .fleet-agent select { max-width: 164px }
+  .fleet-turn, .fleet-task { margin-block: 14px; padding-top: 14px }
+  .fleet-diff, .fleet-output, .fleet-files { max-height: 50vh }
+}

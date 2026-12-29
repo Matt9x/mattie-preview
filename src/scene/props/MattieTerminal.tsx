@@ -110,7 +110,8 @@ function PixelDisplay({ screen }: { screen?: Mesh }) {
       const readout = display.draw({
         mode, voiceState, micHot: voiceMicHot, level: voiceAudioLevel, bands: voiceAudioBands,
         deadline: oledUrgentAlert ?? oledDeadline, now, focus: desk.focus,
-        deliveredSlots: slots.reduce((mask, item) => item.status === 'COMPLETED' ? mask | (1 << item.slotIndex) : mask, 0),
+        deliveredSlots: slots.reduce((mask, item) => item.status === 'COMPLETED' &&
+          item.verificationState !== 'ready_unverified' ? mask | (1 << item.slotIndex) : mask, 0),
       }, frame, slot)
       if (gl.domElement.dataset.oledMode !== mode) gl.domElement.dataset.oledMode = mode
       if (gl.domElement.dataset.oledReadout !== readout) gl.domElement.dataset.oledReadout = readout

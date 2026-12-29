@@ -1,6 +1,8 @@
 import { applyDeskEvent, registerDeskCommands, useDeskStore } from '../../core/deskStore'
 import type { AgentSlot } from '../../core/types'
 import { extractMentions } from './commsMentions'
+import { executeFleet, validateFleet, type FleetPlan } from '../../../daemon/comms/fleet.mjs'
+import type { ReviewInput } from './commsTypes'
 import {
   agentIds, agentProfiles, type ActiveRoomRun, type AgentId, type ApprovalCard, type CommsClient, type CommsMessage,
   type CommsRelayInput, type CommsRoom, type CommsRoomInput, type CommsSendInput, type CommsView, type DiffCard,
@@ -171,6 +173,24 @@ class SandboxCommsClient implements CommsClient {
     else this.append(room, 'system', 'Mention @claude, @codex… or enable Lead Mode in Room Settings.')
   }
 
+  async dispatchFleet(selected: CommsRoom, input: FleetPlan) {
+    const room = this.room(selected.id)
+    this.assertAvailable(room)
+    const { content, mentions, fleet } = validateFleet(room, input)
+    const user = this.append(room, 'user', content, { mentions, fleet, fleetRunId: id() })
+    this.start(room, user, mentions, false)
+    return user.id
+  }
+
+  async reviewFile(roomId: string, input: ReviewInput) {
+    const message = this.message(roomId, input.messageId)
+    const review = message.review
+    if (!review || review.version !== input.version || !review.files[input.index]) fail('Check the latest review.', 409)
+    this.updateMessage(message, { review: { ...review, version: review.version + 1,
+      files: review.files.map((file, index) => index === input.index
+        ? { ...file, reviewed: input.reviewed, note: input.note?.trim() ?? file.note } : file) } })
+  }
+
   async relay(roomId: string, { sourceMessageId, targetAgent, instruction }: CommsRelayInput) {
     const room = this.room(roomId)
     this.assertAvailable(room)
@@ -181,8 +201,9 @@ class SandboxCommsClient implements CommsClient {
     this.start(room, user, [targetAgent], false)
   }
 
-  async stop(roomId: string) {
+  async stop(roomId: string, runId?: string) {
     this.room(roomId)
+    if (runId !== undefined && this.runs.get(roomId)?.id !== runId) fail('This run already ended.', 409)
     this.stopRun(roomId)
   }
 
@@ -260,18 +281,23 @@ class SandboxCommsClient implements CommsClient {
     this.publish({
       messages: { ...this.view.messages, [message.roomId]: this.view.messages[message.roomId].map(row => row.id === message.id ? updated : row) },
     })
+    if (message.fleetId && change.cards) this.publishRuns()
     return updated
   }
 
   private publishRuns() {
-    const activeRoomRuns = [...this.runs.values()].map(({ id, roomId, turn, maxTurns, branch, liveAgents }) =>
-      ({ id, roomId, turn, maxTurns, branch, agents: [...liveAgents] }))
+    const activeRoomRuns = [...this.runs.values()].map(({ id, roomId, turn, maxTurns, branch, liveAgents, fleetId }) => ({
+      id, roomId, turn, maxTurns, branch, agents: [...liveAgents],
+      ...(fleetId && { fleetId, phase: 'running' as const, pendingCount: this.view.messages[roomId].filter(message =>
+        message.fleetId === fleetId && message.cards?.some(card => card.type === 'approval' && card.status === 'pending')).length }),
+    }))
     this.publish({ activeRoomRuns })
   }
 
   private start(room: CommsRoom, user: CommsMessage, targets: AgentId[], lead: boolean) {
     const run: Run = {
-      id: id(), roomId: room.id, turn: 0, maxTurns: lead ? room.maxTurns : targets.length,
+      id: user.fleetRunId ?? id(), roomId: room.id, turn: 0, maxTurns: lead ? room.maxTurns : targets.length,
+      fleetId: user.fleet ? user.id : undefined,
       controller: new AbortController(), liveAgents: new Set(), branch: room.roomType === 'workspace' && room.gitSafety.autoBranch ? branch : room.branch,
     }
     this.runs.set(room.id, run)
@@ -280,11 +306,28 @@ class SandboxCommsClient implements CommsClient {
     this.bindDesk()
     void this.execute(room, user, targets, lead, run).catch(error => {
       if (!run.controller.signal.aborted) this.append(room, 'system', error instanceof Error ? error.message : 'The sandbox turn failed.')
-    }).finally(() => this.finishRun(run))
+    }).finally(() => {
+      if (user.fleet && this.view.messages[room.id]?.includes(user)) {
+        const files = new Map<string, DiffCard>()
+        for (const message of this.view.messages[room.id]) {
+          if (message.fleetId !== user.id || message.status !== 'done') continue
+          for (const card of message.cards ?? []) if (card.type === 'diff') files.set(card.path, card)
+        }
+        this.updateMessage(user, { finishedAt: Date.now(), review: files.size ? {
+          version: 0, branch: run.branch ?? null, omitted: 0, limited: false,
+          files: [...files.values()].map(({ path, lines }) => ({ path, lines, preexisting: false, truncated: false, reviewed: false })),
+        } : undefined })
+      }
+      this.finishRun(run)
+    })
   }
 
   private async execute(room: CommsRoom, user: CommsMessage, explicit: AgentId[], lead: boolean, run: Run) {
     if (!lead) {
+      if (user.fleet) {
+        await executeFleet(user.fleet, run.controller.signal, ({ agent }) => this.runTurn(room, user, agent, run))
+        return
+      }
       await Promise.all(explicit.map(agent => this.runTurn(room, user, agent, run)))
       return
     }
@@ -314,13 +357,17 @@ class SandboxCommsClient implements CommsClient {
       this.publishRuns()
       track = this.claimDesk(room, agent)
       bubble = this.append(room, 'agent', '', {
+        ...(context.fleet && { fleetId: context.id }),
         senderId: agent, senderName: agentProfiles[agent].name, provider: 'sandbox', status: 'streaming', replyToId: context.id,
       })
       await delay(this.delayMs, signal)
       if (room.roomType === 'workspace' && agent !== 'lead' && !review) {
-        const command = 'Apply sample update to notes/acceptance.md'
-        bubble = this.updateMessage(bubble, { content: 'I prepared a small update that records the baseline and edge-case checks.' })
-        this.project(track, { status: 'CODING', progress: .45, lastLog: 'Prepared a simulated change.', diff: workspaceDiff })
+        const assignment = context.fleet?.tasks.find(task => task.agent === agent)
+        const diff = assignment ? { ...workspaceDiff, path: assignment.paths[0],
+          lines: ['@@ -1 +1,2 @@', ' # Sandbox example', '+Simulated change by ' + agentProfiles[agent].name] } : workspaceDiff
+        const command = 'Apply sample update to ' + diff.path
+        bubble = this.updateMessage(bubble, { content: assignment ? 'Simulating: ' + assignment.task : 'I prepared a small update that records the baseline and edge-case checks.' })
+        this.project(track, { status: 'CODING', progress: .45, lastLog: 'Prepared a simulated change.', diff })
         await delay(this.delayMs, signal)
         const approval: ApprovalCard = {
           type: 'approval', id: id(), slotId: track?.id, command, summary: 'Approve the preview change for this sandbox turn?', status: 'pending',
@@ -328,7 +375,7 @@ class SandboxCommsClient implements CommsClient {
         const result = this.waitForApproval(approval, signal)
         bubble = this.updateMessage(bubble, { cards: [approval] })
         this.project(track, { status: 'NEEDS_APPROVAL', progress: .65, lastLog: approval.summary,
-          pendingApproval: { ...approval, action: 'edit', diff: workspaceDiff } })
+          pendingApproval: { ...approval, action: 'edit', diff } })
         const { decision, guidance } = await result
         signal.throwIfAborted()
         bubble = this.updateMessage(bubble, { cards: [{ ...approval, status: decision === 'approve' ? 'approved' : 'aborted' }] })
@@ -340,9 +387,9 @@ class SandboxCommsClient implements CommsClient {
         this.project(track, { status: 'TOOL_EXEC', progress: .85, lastLog: 'Checking the simulated result.' })
         await delay(this.delayMs, signal)
         bubble = this.updateMessage(bubble, {
-          content: 'The sample update is ready. The preview records the baseline and the edge-case result.', status: 'done',
-          cards: [...(bubble.cards ?? []), workspaceDiff, {
-            type: 'summary', branch: run.branch, changedFiles: [workspaceDiff.path], testStatus: 'Simulated checks passed',
+          content: assignment ? 'Simulated ' + diff.path + '. No local files changed.' : 'The sample update is ready. The preview records the baseline and the edge-case result.', status: 'done',
+          cards: [...(bubble.cards ?? []), diff, {
+            type: 'summary', branch: run.branch, changedFiles: [diff.path], testStatus: 'Simulated checks passed',
           }],
         })
       } else {

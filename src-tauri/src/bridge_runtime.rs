@@ -107,6 +107,19 @@ fn bridge_entry(app: &AppHandle) -> Option<PathBuf> {
 }
 
 impl DesktopRuntime {
+    // Only the managed child's inherited pipe can designate a desk socket.
+    // An unrelated local server must never receive the window's projection.
+    pub fn confirm_desk(&self, port: u16, nonce: &str) -> bool {
+        if port != self.bridge_port || nonce.len() != 32 || !nonce.bytes().all(|b| b.is_ascii_hexdigit()) {
+            return false;
+        }
+        let Ok(mut slot) = self.child.lock() else { return false };
+        let Some(pipe) = slot.as_mut().and_then(|child| child.process.stdin.as_mut()) else {
+            return false;
+        };
+        writeln!(pipe, "{nonce}").is_ok()
+    }
+
     fn connect(&self) -> std::io::Result<TcpStream> {
         let address = SocketAddr::from((Ipv4Addr::LOCALHOST, self.bridge_port));
         let timeout = Duration::from_millis(250);

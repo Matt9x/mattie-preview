@@ -15,6 +15,7 @@ interface Props {
   onReply(message: CommsMessage): void
   onRelay(message: CommsMessage, agent: AgentId): void
   onPromote(message: CommsMessage): void
+  onFleet(id: string): void
   onApproval(id: string, decision: 'approve' | 'abort'): void
 }
 
@@ -52,7 +53,7 @@ function MessageCard({ card, disabled, onApproval }: { card: CommsCard; disabled
   return <section className="comms-card comms-error-card"><p>{card.message}</p></section>
 }
 
-export default function CommsThread({ room, run, messages, busy, settingsOpen, targetMessage, onSettings, onBack, onReply, onRelay, onPromote, onApproval }: Props) {
+export default function CommsThread({ room, run, messages, busy, settingsOpen, targetMessage, onSettings, onBack, onReply, onRelay, onPromote, onApproval, onFleet }: Props) {
   const scroller = useRef<HTMLDivElement>(null)
   const atEnd = useRef(true)
   const jumped = useRef<string>()
@@ -138,6 +139,9 @@ export default function CommsThread({ room, run, messages, busy, settingsOpen, t
                   {replying?.content && <span>{replying.content}</span>}
                 </blockquote>}
                 {message.content && <MessageContent content={message.content}/>}
+                {message.fleet && <button type="button" onClick={()=>onFleet(message.id)}>
+                  {message.finishedAt ? 'Review in Fleet' : 'View in Fleet'}
+                </button>}
                 {message.cards?.map((card, position) => <MessageCard key={position} card={card} disabled={busy} onApproval={onApproval}/>)}
                 {message.status !== 'done' && <span className="comms-message-state" data-state={message.status}>{message.status === 'streaming'
                   ? (message.content ? 'Responding…' : 'Thinking…') : message.status === 'aborted' ? 'Stopped' : 'Error'}</span>}

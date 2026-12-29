@@ -48,7 +48,7 @@ export function resolvePeripheralState({ slots, logicalSessions, contract, focus
   const active = sessions.filter(slot => slot.status !== 'IDLE' && slot.status !== 'COMPLETED').length
   const lights = Array.from({ length: 4 }, (_, index): PeripheralLight => {
     const slot = slots[index]
-    if (!slot || slot.status === 'IDLE') return 'idle'
+    if (!slot || slot.status === 'IDLE' || slot.verificationState === 'ready_unverified') return 'idle'
     if (slot.status === 'COMPLETED') return 'delivered'
     return critical.has(slot.id) ? 'critical' : 'active'
   })

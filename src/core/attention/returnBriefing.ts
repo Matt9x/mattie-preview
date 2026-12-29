@@ -51,6 +51,7 @@ function compactLine(value: string) {
 }
 
 function slotStatus(slot: AgentSlot): WorkStatus | undefined {
+  if (slot.readOnly) return
   if (slot.status === 'COMPLETED') return 'completed'
   if (slot.status === 'NEEDS_APPROVAL' && slot.pendingApproval) return 'needs_decision'
   if (slot.status === 'THINKING' || slot.status === 'CODING' || slot.status === 'TOOL_EXEC') return 'running'
